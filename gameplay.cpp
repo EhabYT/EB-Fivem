@@ -1,0 +1,357 @@
+#include "gameplay.h"
+
+#include "activity.h"
+#include "aimbot.h"
+#include "esp.h"
+#include "features.h"
+#include "game_bridge.h"
+#include "gui.h"
+#include "menu.h"
+#include "menu_style.h"
+#include "settings.h"
+
+#include "imgui/imgui.h"
+
+#include <Windows.h>
+
+#include <string>
+
+// Tab implementation notes:
+//
+// * The bridge status line at the top is the honesty anchor for the whole
+//   tab: it states exactly what the runtime self-test proved, and every
+//   control below is inert while the bridge is not ready.  Nothing on this
+//   tab claims a capability the build does not have.
+// * Key-bind capture here allows mouse buttons (an aim key is naturally a
+//   mouse button), unlike Config's toggle-key capture which refuses them -
+//   the toggle must not flip on click, but the aim key may live on one.
+
+namespace Gameplay
+{
+	static int*  g_captureSlot = nullptr;
+	static double g_captureArmT = -1.0;
+
+	bool IsCapturing()
+	{
+		return g_captureSlot != nullptr;
+	}
+
+	// ------------------------------------------------------------------
+	// Small row helpers, mirroring the Config tab's label-then-frame rows
+	// (row 259 pattern).
+	// ------------------------------------------------------------------
+	static bool ToggleInt(const char* label, int* v, const char* tip = nullptr)
+	{
+		bool b = *v != 0;
+		const bool changed = Gui::Toggle(label, &b);
+		if (changed)
+			*v = b ? 1 : 0;
+		if (tip != nullptr && ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", tip);
+		return changed;
+	}
+
+	static bool SliderRow(const char* label, const char* id, int* v,
+		int lo, int hi, const char* fmt)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-1);
+		float f = (float)*v;
+		const bool changed = ImGui::SliderFloat(id, &f, (float)lo, (float)hi, fmt);
+		if (changed)
+		{
+			const float r = f >= 0.0f ? f + 0.5f : f - 0.5f;
+			*v = (int)r;
+		}
+		return changed;
+	}
+
+	static bool ComboRow(const char* label, const char* id, int* v,
+		const char* const* items, int count)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-1);
+		return ImGui::Combo(id, v, items, count);
+	}
+
+	static void KeyBindRow(const char* label, const char* id, int* vk,
+		const char* zeroLabel, const char* tip)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+
+		const bool armed = (g_captureSlot == vk);
+		std::string text;
+		if (armed)
+			text = "press any key... (ESC)";
+		else if (*vk == 0)
+			text = zeroLabel;
+		else
+			text = Settings::KeyName(*vk);
+		text += id;
+
+		if (ImGui::Button(text.c_str(),
+			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f))))
+		{
+			if (armed)
+			{
+				g_captureSlot = nullptr;
+			}
+			else
+			{
+				g_captureSlot = vk;
+				g_captureArmT = ImGui::GetTime();
+				// Drain the pressed-since-last-read bits: the click that armed
+				// this capture must not bind itself on the next scan.
+				for (int k = 1; k < 256; ++k)
+					GetAsyncKeyState(k);
+			}
+		}
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", armed
+				? "Press the key to bind.\nESC clears the binding.\nMouse buttons can be bound here."
+				: tip);
+	}
+
+	static void ColorRow(const char* label, const char* id, int* rgb)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-1);
+		float col[3] = {
+			(float)((*rgb >> 16) & 0xFF) / 255.0f,
+			(float)((*rgb >> 8) & 0xFF) / 255.0f,
+			(float)(*rgb & 0xFF) / 255.0f,
+		};
+		if (ImGui::ColorEdit3(id, col, ImGuiColorEditFlags_NoInputs))
+		{
+			const int r = (int)(col[0] * 255.0f + 0.5f);
+			const int g = (int)(col[1] * 255.0f + 0.5f);
+			const int b = (int)(col[2] * 255.0f + 0.5f);
+			*rgb = (r << 16) | (g << 8) | b;
+		}
+	}
+
+	// ------------------------------------------------------------------
+	// Per-frame driver
+	// ------------------------------------------------------------------
+	void Tick()
+	{
+		Game::EnsureReady();
+
+		// Announce the bridge outcome once per session, so the activity log
+		// records what this build could actually reach.
+		static bool announcedReady = false;
+		static bool announcedMissing = false;
+		if (!announcedReady && Game::Ready())
+		{
+			announcedReady = true;
+			Activity::Push(std::string("Gameplay: native bridge connected - ")
+				+ Game::StateText());
+		}
+		if (!announcedMissing && Game::State() == Game::BridgeState::Missing)
+		{
+			announcedMissing = true;
+			Activity::Push("Gameplay: native bridge unavailable on this build - features disabled.");
+		}
+
+		Esp::Tick();
+		Aimbot::Tick();
+		Features::Tick();
+		Esp::Draw();
+	}
+
+	// ------------------------------------------------------------------
+	// Tab body
+	// ------------------------------------------------------------------
+	void Render()
+	{
+		// Capture retirement: half a second without a Gameplay frame means the
+		// user left the tab (same gap heuristic Config uses).
+		static double lastHere = -1.0;
+		const double hereNow = ImGui::GetTime();
+		static double modalHere = 0.0;
+		const double mNow = Gui::ModalSeconds();
+		const double gapHere = (hereNow - lastHere) - (mNow - modalHere);
+		modalHere = mNow;
+		if (lastHere >= 0.0 && gapHere > 0.5)
+			g_captureSlot = nullptr;
+		lastHere = hereNow;
+
+		// While a capture is armed, every press is a binding candidate.
+		if (g_captureSlot != nullptr && hereNow - g_captureArmT > 0.25)
+		{
+			if ((GetAsyncKeyState(VK_ESCAPE) & 1) != 0)
+			{
+				*g_captureSlot = 0;
+				g_captureSlot = nullptr;
+				Settings::Save();
+			}
+			else
+			{
+				for (int vk = 1; vk < 256; ++vk)
+				{
+					if (vk == VK_ESCAPE)
+						continue;
+					if ((GetAsyncKeyState(vk) & 1) != 0)
+					{
+						*g_captureSlot = vk;
+						g_captureSlot = nullptr;
+						Settings::Save();
+						break;
+					}
+				}
+			}
+		}
+
+		Gui::SectionTitle("Gameplay", "##gameplay_seperator_0");
+
+		// Honesty anchor: what the self-test proved, and nothing more.
+		switch (Game::State())
+		{
+		case Game::BridgeState::Ready:
+			ImGui::TextColored(ImColor(120, 220, 130, 255), "%s", Game::StateText());
+			break;
+		case Game::BridgeState::Missing:
+			ImGui::TextColored(ImColor(255, 193, 7, 255), "%s", Game::StateText());
+			break;
+		default:
+			ImGui::TextColored(ColMuted, "%s", Game::StateText());
+			break;
+		}
+		if (ImGui::IsItemHovered())
+		{
+			ImGui::SetTooltip(
+				"The bridge calls the game's own native functions from inside the\n"
+				"process (fx::ScriptEngine::CallNativeHandler), resolved at runtime -\n"
+				"no build-specific addresses.  When it is unavailable, every control\n"
+				"below is inert and says so instead of pretending.");
+		}
+		ImGui::TextDisabled("Controls below drive live game state while a session is running.");
+		ImGui::Spacing();
+
+		const bool ready = Game::Ready();
+		if (!ready)
+			ImGui::BeginDisabled();
+
+		Settings::GameplayPrefs& gp = Settings::Current.Gameplay;
+
+		const ImVec2 avail = ImGui::GetContentRegionAvail();
+		const float colW = (avail.x - Settings::Px(12.0f)) * 0.5f;
+
+		ImGui::BeginChild("##gameplay_left", ImVec2(colW, avail.y), ImGuiChildFlags_None);
+		{
+			Gui::SectionTitle("Aimbot", "##gp_seperator_aim");
+			if (ToggleInt("Enabled", &gp.Aimbot,
+				"Steers your aim at the nearest valid player inside the FOV circle."))
+			{
+				Settings::Save();
+				Activity::Push(gp.Aimbot ? "Gameplay: aimbot on." : "Gameplay: aimbot off.");
+			}
+			KeyBindRow("Activation key", "###gp_aimkey", &gp.AimKey, "Always on",
+				"Hold this key to aim (0 / \"Always on\" keeps it active).\nESC while pressing clears the binding.");
+			{
+				static const char* const kModes[] = { "Camera write", "Mouse movement" };
+				if (ComboRow("Steering", "###gp_aimmode", &gp.AimMode, kModes, 2))
+					Settings::Save();
+			}
+			{
+				static const char* const kBones[] = { "Head", "Chest", "Pelvis" };
+				if (ComboRow("Target bone", "###gp_aimbone", &gp.AimBone, kBones, 3))
+					Settings::Save();
+			}
+			if (SliderRow("Aim FOV", "###gp_aimfov", &gp.AimFov, 1, 50, "%.0f%% of screen"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Smoothing", "###gp_aimsmooth", &gp.AimSmooth, 1, 20, "%.0f"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Max distance", "###gp_aimdist", &gp.AimDistance, 25, 2000, "%.0f m"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Visible only", &gp.AimVisible,
+				"Require a clear line of sight to the target."))
+				Settings::Save();
+
+			ImGui::Spacing();
+			Gui::SectionTitle("ESP", "##gp_seperator_esp");
+			if (ToggleInt("Enabled", &gp.Esp))
+			{
+				Settings::Save();
+				Activity::Push(gp.Esp ? "Gameplay: ESP on." : "Gameplay: ESP off.");
+			}
+			if (ToggleInt("Boxes", &gp.EspBoxes)) Settings::Save();
+			if (ToggleInt("Skeletons", &gp.EspSkeleton)) Settings::Save();
+			if (ToggleInt("Names", &gp.EspNames)) Settings::Save();
+			if (ToggleInt("Health bars", &gp.EspHealth)) Settings::Save();
+			if (ToggleInt("Distances", &gp.EspDistance)) Settings::Save();
+			if (ToggleInt("Vehicle tags", &gp.EspVehicles)) Settings::Save();
+			if (SliderRow("Max distance", "###gp_espdistmax", &gp.EspDistanceMax, 25, 2000, "%.0f m"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Opacity", "###gp_espop", &gp.EspOpacity, 20, 100, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			ColorRow("Visible colour", "###gp_colvis", &gp.EspColorVisible);
+			if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			ColorRow("Hidden colour", "###gp_colhid", &gp.EspColorHidden);
+			if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+		}
+		ImGui::EndChild();
+		ImGui::SameLine();
+
+		ImGui::BeginChild("##gameplay_right", ImVec2(0, avail.y), ImGuiChildFlags_None);
+		{
+			Gui::SectionTitle("Combat", "##gp_seperator_combat");
+			if (ToggleInt("Triggerbot", &gp.Triggerbot,
+				"Fires at the player the free-aim is on, with the shot delay below."))
+			{
+				Settings::Save();
+				Activity::Push(gp.Triggerbot ? "Gameplay: triggerbot on." : "Gameplay: triggerbot off.");
+			}
+			if (ToggleInt("Triggerbot: visible only", &gp.TriggerVisible)) Settings::Save();
+			if (SliderRow("Triggerbot: shot delay", "###gp_trigdelay", &gp.TriggerDelay, 0, 2000, "%.0f ms"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Godmode", &gp.Godmode, "You and your ped take no damage."))
+			{
+				Settings::Save();
+				Activity::Push(gp.Godmode ? "Gameplay: godmode on." : "Gameplay: godmode off.");
+			}
+			if (ToggleInt("Vehicle invincibility", &gp.VehicleGod)) Settings::Save();
+			if (SliderRow("Weapon damage", "###gp_dmg", &gp.WeaponDamage, 100, 1000, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+
+			ImGui::Spacing();
+			Gui::SectionTitle("Vehicle & Movement", "##gp_seperator_veh");
+			KeyBindRow("Speed boost key", "###gp_boostkey", &gp.BoostKey, "Off",
+				"Hold this key in a vehicle to push it to the boost speed.\nESC while pressing clears the binding.");
+			if (SliderRow("Boost speed", "###gp_boostspeed", &gp.BoostSpeed, 20, 400, "%.0f km/h"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Engine power", "###gp_engpow", &gp.EnginePower, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Super jump", &gp.SuperJump)) Settings::Save();
+			if (ToggleInt("Seatbelt", &gp.Seatbelt,
+				"Stay in the vehicle through collisions and hard stops."))
+				Settings::Save();
+
+			ImGui::Spacing();
+			Gui::SectionTitle("Overlay", "##gp_seperator_ovl");
+			if (ToggleInt("Crosshair", &gp.Crosshair)) Settings::Save();
+			{
+				static const char* const kStyles[] = { "Dot", "Cross" };
+				if (ComboRow("Crosshair style", "###gp_crossstyle", &gp.CrossStyle, kStyles, 2))
+					Settings::Save();
+			}
+			if (SliderRow("Crosshair size", "###gp_crosssize", &gp.CrossSize, 2, 24, "%.0f px"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Aim FOV circle", &gp.FovCircle,
+				"Draws the same FOV limit the aimbot filters against."))
+				Settings::Save();
+		}
+		ImGui::EndChild();
+
+		if (!ready)
+			ImGui::EndDisabled();
+	}
+}

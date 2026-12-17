@@ -164,7 +164,12 @@ namespace Gui
 	inline bool PrimaryButton(const char* label, const ImVec2& size = ImVec2(0, 0))
 	{
 		const ImGuiStyle& style = ImGui::GetStyle();
-		const ImVec2 labelSize = ImGui::CalcTextSize(label, NULL, true);
+		// UI: row 257 - the size was measured with the "##id" part hidden, but
+		// the draw call below wrote the *whole* label: with an id suffix the
+		// text overflowed the button and the centring was off by that
+		// suffix.  Measure and draw the same string - the visible one.
+		const char* labelEnd = ImGui::FindRenderedTextEnd(label);
+		const ImVec2 labelSize = ImGui::CalcTextSize(label, labelEnd, true);
 		const ImVec2 sz = ImGui::CalcItemSize(size,
 			labelSize.x + style.FramePadding.x * 2.0f,
 			labelSize.y + style.FramePadding.y * 2.0f);
@@ -184,7 +189,7 @@ namespace Gui
 			ImVec2(mx.x - 1.0f, mn.y + sz.y * 0.5f),
 			IM_COL32(255, 255, 255, active ? 14 : 26), style.FrameRounding);
 		dl->AddText(ImVec2(mn.x + (sz.x - labelSize.x) * 0.5f,
-			mn.y + (sz.y - labelSize.y) * 0.5f), IM_COL32(255, 255, 255, 255), label);
+			mn.y + (sz.y - labelSize.y) * 0.5f), IM_COL32(255, 255, 255, 255), label, labelEnd);
 		return clicked;
 	}
 

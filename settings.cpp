@@ -62,9 +62,89 @@ namespace Settings
 		GetPrivateProfileStringA("menu", "resource", "", resBuf, sizeof(resBuf), path.c_str());
 		Current.ResourceName = resBuf;
 
+		// [gameplay] - Gameplay tab preferences.  The compiled defaults in
+		// settings.h double as the load defaults, so the two can never drift;
+		// a missing key simply keeps its compiled value.
+		{
+			GameplayPrefs& g = Current.Gameplay;
+			g.Aimbot        = GetPrivateProfileIntA("gameplay", "aimbot", g.Aimbot, path.c_str());
+			g.AimMode       = GetPrivateProfileIntA("gameplay", "aimmode", g.AimMode, path.c_str());
+			g.AimKey        = GetPrivateProfileIntA("gameplay", "aimkey", g.AimKey, path.c_str());
+			g.AimBone       = GetPrivateProfileIntA("gameplay", "aimbone", g.AimBone, path.c_str());
+			g.AimFov        = GetPrivateProfileIntA("gameplay", "aimfov", g.AimFov, path.c_str());
+			g.AimSmooth     = GetPrivateProfileIntA("gameplay", "aimsmooth", g.AimSmooth, path.c_str());
+			g.AimDistance   = GetPrivateProfileIntA("gameplay", "aimdist", g.AimDistance, path.c_str());
+			g.AimVisible    = GetPrivateProfileIntA("gameplay", "aimvis", g.AimVisible, path.c_str());
+			g.Esp           = GetPrivateProfileIntA("gameplay", "esp", g.Esp, path.c_str());
+			g.EspBoxes      = GetPrivateProfileIntA("gameplay", "espboxes", g.EspBoxes, path.c_str());
+			g.EspSkeleton   = GetPrivateProfileIntA("gameplay", "espskel", g.EspSkeleton, path.c_str());
+			g.EspNames      = GetPrivateProfileIntA("gameplay", "espnames", g.EspNames, path.c_str());
+			g.EspHealth     = GetPrivateProfileIntA("gameplay", "esphp", g.EspHealth, path.c_str());
+			g.EspDistance   = GetPrivateProfileIntA("gameplay", "espdist", g.EspDistance, path.c_str());
+			g.EspVehicles   = GetPrivateProfileIntA("gameplay", "espveh", g.EspVehicles, path.c_str());
+			g.EspDistanceMax = GetPrivateProfileIntA("gameplay", "espdistmax", g.EspDistanceMax, path.c_str());
+			g.EspOpacity    = GetPrivateProfileIntA("gameplay", "espop", g.EspOpacity, path.c_str());
+			g.EspColorVisible = GetPrivateProfileIntA("gameplay", "colvis", g.EspColorVisible, path.c_str());
+			g.EspColorHidden  = GetPrivateProfileIntA("gameplay", "colhid", g.EspColorHidden, path.c_str());
+			g.Triggerbot    = GetPrivateProfileIntA("gameplay", "trig", g.Triggerbot, path.c_str());
+			g.TriggerVisible = GetPrivateProfileIntA("gameplay", "trigvis", g.TriggerVisible, path.c_str());
+			g.TriggerDelay  = GetPrivateProfileIntA("gameplay", "trigdelay", g.TriggerDelay, path.c_str());
+			g.Godmode       = GetPrivateProfileIntA("gameplay", "god", g.Godmode, path.c_str());
+			g.VehicleGod    = GetPrivateProfileIntA("gameplay", "vgod", g.VehicleGod, path.c_str());
+			g.WeaponDamage  = GetPrivateProfileIntA("gameplay", "dmg", g.WeaponDamage, path.c_str());
+			g.BoostKey      = GetPrivateProfileIntA("gameplay", "boostkey", g.BoostKey, path.c_str());
+			g.BoostSpeed    = GetPrivateProfileIntA("gameplay", "boostspeed", g.BoostSpeed, path.c_str());
+			g.EnginePower   = GetPrivateProfileIntA("gameplay", "engpow", g.EnginePower, path.c_str());
+			g.SuperJump     = GetPrivateProfileIntA("gameplay", "superjump", g.SuperJump, path.c_str());
+			g.Seatbelt      = GetPrivateProfileIntA("gameplay", "seatbelt", g.Seatbelt, path.c_str());
+			g.Crosshair     = GetPrivateProfileIntA("gameplay", "cross", g.Crosshair, path.c_str());
+			g.CrossStyle    = GetPrivateProfileIntA("gameplay", "crossstyle", g.CrossStyle, path.c_str());
+			g.CrossSize     = GetPrivateProfileIntA("gameplay", "crosssize", g.CrossSize, path.c_str());
+			g.FovCircle     = GetPrivateProfileIntA("gameplay", "fovcircle", g.FovCircle, path.c_str());
+
+			// A hand-edited ini must not produce settings the tab cannot
+			// represent: clamp every ranged value back to its range and
+			// normalise the flags to 0/1.
+			if (g.AimMode < 0 || g.AimMode > 1) g.AimMode = 0;
+			if (g.AimBone < 0 || g.AimBone > 2) g.AimBone = 0;
+			if (g.AimFov < 1 || g.AimFov > 50) g.AimFov = 12;
+			if (g.AimSmooth < 1 || g.AimSmooth > 20) g.AimSmooth = 6;
+			if (g.AimDistance < 25 || g.AimDistance > 2000) g.AimDistance = 300;
+			if (g.EspDistanceMax < 25 || g.EspDistanceMax > 2000) g.EspDistanceMax = 300;
+			if (g.EspOpacity < 20 || g.EspOpacity > 100) g.EspOpacity = 100;
+			if (g.TriggerDelay < 0 || g.TriggerDelay > 2000) g.TriggerDelay = 120;
+			if (g.WeaponDamage < 100 || g.WeaponDamage > 1000) g.WeaponDamage = 100;
+			if (g.BoostSpeed < 20 || g.BoostSpeed > 400) g.BoostSpeed = 120;
+			if (g.EnginePower < 0 || g.EnginePower > 200) g.EnginePower = 0;
+			if (g.CrossStyle < 0 || g.CrossStyle > 1) g.CrossStyle = 0;
+			if (g.CrossSize < 2 || g.CrossSize > 24) g.CrossSize = 6;
+			// Bindable keys: 0 (off / always) or a real VK.  Mouse buttons are
+			// allowed here by design - the aim key and the boost key live
+			// naturally on one.
+			if (g.AimKey < 0 || g.AimKey > 254) g.AimKey = 0;
+			if (g.BoostKey < 0 || g.BoostKey > 254) g.BoostKey = 0;
+			g.Aimbot = g.Aimbot ? 1 : 0;
+			g.AimVisible = g.AimVisible ? 1 : 0;
+			g.Esp = g.Esp ? 1 : 0;
+			g.EspBoxes = g.EspBoxes ? 1 : 0;
+			g.EspSkeleton = g.EspSkeleton ? 1 : 0;
+			g.EspNames = g.EspNames ? 1 : 0;
+			g.EspHealth = g.EspHealth ? 1 : 0;
+			g.EspDistance = g.EspDistance ? 1 : 0;
+			g.EspVehicles = g.EspVehicles ? 1 : 0;
+			g.Triggerbot = g.Triggerbot ? 1 : 0;
+			g.TriggerVisible = g.TriggerVisible ? 1 : 0;
+			g.Godmode = g.Godmode ? 1 : 0;
+			g.VehicleGod = g.VehicleGod ? 1 : 0;
+			g.SuperJump = g.SuperJump ? 1 : 0;
+			g.Seatbelt = g.Seatbelt ? 1 : 0;
+			g.Crosshair = g.Crosshair ? 1 : 0;
+			g.FovCircle = g.FovCircle ? 1 : 0;
+		}
+
 		// A hand-edited or truncated ini must not produce a tab or key the menu
 		// cannot use; clamp both back to their defaults.
-		if (Current.Tab < 0 || Current.Tab > 4)
+		if (Current.Tab < 0 || Current.Tab > 5)
 			Current.Tab = 0;
 		// UI: row 194 - the old range check (1..254) still let through VKs that
 		// can never fire on any keyboard (mouse buttons, unassigned codes): the
@@ -140,6 +220,43 @@ namespace Settings
 		ok = WriteInt("ui", "whitespace", Current.ShowWhitespace ? 1 : 0) && ok;
 		ok = WriteInt("menu", "resourcetab", Current.ResourceTab) && ok;
 		ok = WriteInt("ui", "scale", Current.ScalePercent) && ok;
+		{
+			const GameplayPrefs& g = Current.Gameplay;
+			ok = WriteInt("gameplay", "aimbot", g.Aimbot) && ok;
+			ok = WriteInt("gameplay", "aimmode", g.AimMode) && ok;
+			ok = WriteInt("gameplay", "aimkey", g.AimKey) && ok;
+			ok = WriteInt("gameplay", "aimbone", g.AimBone) && ok;
+			ok = WriteInt("gameplay", "aimfov", g.AimFov) && ok;
+			ok = WriteInt("gameplay", "aimsmooth", g.AimSmooth) && ok;
+			ok = WriteInt("gameplay", "aimdist", g.AimDistance) && ok;
+			ok = WriteInt("gameplay", "aimvis", g.AimVisible) && ok;
+			ok = WriteInt("gameplay", "esp", g.Esp) && ok;
+			ok = WriteInt("gameplay", "espboxes", g.EspBoxes) && ok;
+			ok = WriteInt("gameplay", "espskel", g.EspSkeleton) && ok;
+			ok = WriteInt("gameplay", "espnames", g.EspNames) && ok;
+			ok = WriteInt("gameplay", "esphp", g.EspHealth) && ok;
+			ok = WriteInt("gameplay", "espdist", g.EspDistance) && ok;
+			ok = WriteInt("gameplay", "espveh", g.EspVehicles) && ok;
+			ok = WriteInt("gameplay", "espdistmax", g.EspDistanceMax) && ok;
+			ok = WriteInt("gameplay", "espop", g.EspOpacity) && ok;
+			ok = WriteInt("gameplay", "colvis", g.EspColorVisible) && ok;
+			ok = WriteInt("gameplay", "colhid", g.EspColorHidden) && ok;
+			ok = WriteInt("gameplay", "trig", g.Triggerbot) && ok;
+			ok = WriteInt("gameplay", "trigvis", g.TriggerVisible) && ok;
+			ok = WriteInt("gameplay", "trigdelay", g.TriggerDelay) && ok;
+			ok = WriteInt("gameplay", "god", g.Godmode) && ok;
+			ok = WriteInt("gameplay", "vgod", g.VehicleGod) && ok;
+			ok = WriteInt("gameplay", "dmg", g.WeaponDamage) && ok;
+			ok = WriteInt("gameplay", "boostkey", g.BoostKey) && ok;
+			ok = WriteInt("gameplay", "boostspeed", g.BoostSpeed) && ok;
+			ok = WriteInt("gameplay", "engpow", g.EnginePower) && ok;
+			ok = WriteInt("gameplay", "superjump", g.SuperJump) && ok;
+			ok = WriteInt("gameplay", "seatbelt", g.Seatbelt) && ok;
+			ok = WriteInt("gameplay", "cross", g.Crosshair) && ok;
+			ok = WriteInt("gameplay", "crossstyle", g.CrossStyle) && ok;
+			ok = WriteInt("gameplay", "crosssize", g.CrossSize) && ok;
+			ok = WriteInt("gameplay", "fovcircle", g.FovCircle) && ok;
+		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),
 				i < Current.Recent.size() ? Current.Recent[i].c_str() : "") && ok;

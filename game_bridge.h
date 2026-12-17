@@ -1,0 +1,106 @@
+#pragma once
+
+#include <cstdint>
+#include <cstddef>
+
+// In-process bridge to the game's native functions.
+//
+// The overlay DLL already lives inside the host process, so no pipe, socket or
+// external loader is involved.  FiveM's scripting component exports
+// fx::ScriptEngine::CallNativeHandler as a real DLL export (SCRT_EXPORT in
+// code/components/scripting-gta/include/ScriptEngine.h); the export name is
+// resolved at runtime against the loaded modules, so nothing here is a
+// build-specific address, signature scan or offset.  When the export cannot be
+// found - a build that strips or renames it - every gameplay control reports
+// "bridge unavailable" instead of pretending to work.
+//
+// Each call is wrapped in its own SEH guard: one bad native call costs that
+// call, never the session.  The typed wrappers below are the only surface the
+// ESP/aimbot/feature code may use; their hashes were verified against the
+// native database mirror before use (game_bridge.cpp names the source).
+
+namespace Game
+{
+	struct Vec3
+	{
+		float x, y, z;
+	};
+
+	enum class BridgeState
+	{
+		Untried,    // not attempted yet
+		Searching,  // export not found so far; still retrying
+		Ready,      // resolved, self-tested
+		Missing,    // given up - not available on this build
+	};
+
+	// Lazy resolve + self-test.  Call from the frame tick; it retries on its
+	// own schedule until it reaches Ready or Missing.  Never blocks.
+	void EnsureReady();
+
+	BridgeState State();
+	bool Ready();
+
+	// Short status line for the Gameplay tab (honest state, no capability
+	// claims beyond what the self-test proved).
+	const char* StateText();
+
+	// World -> screen, 0..1 fractions (multiply by displayW/H).  Returns false
+	// when the point is behind the camera or the bridge is not ready.  The
+	// display size parameter feeds the approximate (math) projector only.
+	bool WorldToScreen(const Vec3& world, float& sx, float& sy,
+		float displayW, float displayH);
+
+	// Which projector backs WorldToScreen: "native", "math (approximate)" or
+	// "unavailable".  The native variant is game-authoritative; the math
+	// variant derives the same mapping from camera position/rotation/fov and
+	// is only a fallback.
+	const char* ProjectionMode();
+
+	// ------------------------------------------------------------------
+	// Typed native wrappers (hashes verified against the native DB mirror)
+	// ------------------------------------------------------------------
+
+	// player / ped
+	int    PlayerId();
+	int    PlayerPedId();
+	int    GetPlayerPed(int player);
+	bool   GetPlayerName(int player, char* out, size_t outLen);
+	bool   IsPlayerDead(int player);
+	bool   IsPedAPlayer(int ped);
+	bool   IsPedInAnyVehicle(int ped);
+	bool   IsPedShooting(int ped);
+	int    GetPedMaxHealth(int ped);
+
+	// entity
+	Vec3   GetEntityCoords(int entity);
+	bool   IsEntityVisible(int entity);
+	bool   IsEntityDead(int entity);
+	int    GetEntityHealth(int entity);
+	int    GetEntityBoneIndexByName(int entity, const char* name);
+	Vec3   GetWorldPositionOfEntityBone(int entity, int boneIndex);
+	bool   HasEntityClearLosToEntity(int from, int to, int traceType);
+	bool   IsEntityOnScreen(int entity);
+
+	// vehicle
+	int    GetVehiclePedIsIn(int ped);
+	void   SetVehicleForwardSpeed(int vehicle, float speed);
+	void   SetVehicleEnginePowerMultiplier(int vehicle, float percent);
+	void   SetPedCanBeKnockedOffVehicle(int ped, int state);
+	void   SetPedConfigFlag(int ped, int flag, bool value);
+
+	// player state
+	void   SetPlayerInvincible(int player, bool toggle);
+	void   SetEntityInvincible(int entity, bool toggle);
+	void   SetPlayerWeaponDamageModifier(int player, float modifier);
+	void   SetSuperJumpThisFrame(int player);
+	bool   IsPlayerFreeAiming(int player);
+	bool   GetEntityPlayerIsFreeAimingAt(int player, int* entity);
+
+	// camera
+	Vec3   GetGameplayCamCoord();
+	Vec3   GetGameplayCamRot();
+	float  GetGameplayCamFov();
+	void   SetGameplayCamRawPitch(float pitch);
+	void   SetGameplayCamRawYaw(float yaw);
+}

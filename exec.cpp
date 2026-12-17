@@ -61,13 +61,52 @@ namespace Executor
 		Settings::Save();
 	}
 
+	// UTF-16 (BOM marked) -> UTF-8.  Windows-only, so it lives next to the
+	// reader that needs it.
+	// UI: row 257 - Windows editors and PowerShell 5.1 write UTF-16LE with a
+	// BOM (Out-File, ">" redirection, Notepad's "UTF-16 LE").  Read as bytes,
+	// every second character was a NUL: the editor showed the script as
+	// mojibake and saving wrote that mojibake back over the file.  Detect
+	// the BOM and convert the text once, on the way in.
+	static bool ConvertUtf16ToUtf8(std::string& text, bool littleEndian)
+	{
+		if (text.size() < 2)
+			return false;
+		const size_t units = (text.size() - 2) / 2;   // the BOM is not text
+		if (units == 0)
+			return false;
+		std::wstring wide;
+		wide.resize(units);
+		const unsigned char* p = (const unsigned char*)text.data() + 2;
+		for (size_t i = 0; i < units; ++i)
+		{
+			const unsigned lo = p[i * 2];
+			const unsigned hi = p[i * 2 + 1];
+			wide[i] = (wchar_t)(littleEndian ? (lo | (hi << 8)) : (hi | (lo << 8)));
+		}
+		const int need = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), (int)wide.size(),
+			NULL, 0, NULL, NULL);
+		if (need <= 0)
+			return false;
+		std::string utf8;
+		utf8.resize((size_t)need);
+		if (WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), (int)wide.size(),
+			&utf8[0], need, NULL, NULL) <= 0)
+			return false;
+		text.swap(utf8);
+		return true;
+	}
+
 	// Shared read path for Load-from-file and Revert: the size cap, the
 	// empty check and the UTF-8 BOM strip live in one place so the two
 	// cannot drift apart the way the old menu-list copies did.
 	// Returns 0 on success, 1 open failure, 2 empty, 3 oversized; on 0,
-	// out holds the file text after the BOM strip.
-	static int ReadFileText(const char* file, std::string& out)
+	// out holds the file text after the BOM strip.  *converted is set when
+	// the file was UTF-16 and had to be transcoded (row 257).
+	static int ReadFileText(const char* file, std::string& out, bool* converted = NULL)
 	{
+		if (converted)
+			*converted = false;
 		FILE* fp = NULL;
 		if (fopen_s(&fp, file, "rb") != 0 || fp == NULL)
 			return 1;
@@ -92,6 +131,21 @@ namespace Executor
 			&& (unsigned char)out[1] == 0xBB && (unsigned char)out[2] == 0xBF)
 		{
 			out.erase(0, 3);
+		}
+		// UI: row 257 - UTF-16 with a BOM (PowerShell 5.1 redirection, Notepad
+		// "UTF-16 LE") is not UTF-8 and not empty: it used to reach the editor
+		// as raw code units.  Transcode it, and say so in the log.
+		else if (read >= 2)
+		{
+			const unsigned char b0 = (unsigned char)out[0];
+			const unsigned char b1 = (unsigned char)out[1];
+			const bool littleEndian = (b0 == 0xFF && b1 == 0xFE);
+			const bool bigEndian = (b0 == 0xFE && b1 == 0xFF);
+			if ((littleEndian || bigEndian) && ConvertUtf16ToUtf8(out, littleEndian))
+			{
+				if (converted)
+					*converted = true;
+			}
 		}
 		return 0;
 	}
@@ -372,7 +426,8 @@ namespace Executor
 		if (ImGui::Button(ICON_FA_HISTORY "##ed_revert", ImVec2(tb, tb)))
 		{
 			std::string fileText;
-			const int rc = ReadFileText(g_lastFile.c_str(), fileText);
+			bool converted = false;
+			const int rc = ReadFileText(g_lastFile.c_str(), fileText, &converted);
 			if (rc != 0)
 			{
 				Gui::ModalBoxA( (std::string("Revert could not read:\n")
@@ -398,9 +453,11 @@ namespace Executor
 					g_haveFileTime = FileMTime(g_lastFile.c_str(), g_fileTime);
 					bufEmpty = editor.GetText().empty();
 					dirty = false;
-					Activity::Push("Reverted to " + g_lastFile + ".");
+					// UI: row 257 - same transcode note as the load path.
+					const std::string encNote = converted ? " (converted from UTF-16)" : "";
+					Activity::Push("Reverted to " + g_lastFile + encNote + ".");
 					Toasts::Push(Toasts::Success,
-						"Reverted to " + BaseName(g_lastFile) + ".");
+						"Reverted to " + BaseName(g_lastFile) + encNote + ".");
 				}
 				else
 					Activity::Push("Revert cancelled - buffer kept.");
@@ -608,7 +665,8 @@ namespace Executor
 				// or oversized file and the button simply did nothing, which is
 				// indistinguishable from the old dead stub.  Say what happened.
 				std::string text;
-				const int rc = ReadFileText(file, text);
+				bool converted = false;
+				const int rc = ReadFileText(file, text, &converted);
 				if (rc == 1)
 				{
 					Gui::ModalBoxA( (std::string("Could not open:\n") + file).c_str(),
@@ -647,10 +705,14 @@ namespace Executor
 						dirty = false;
 						// Reported size is what the editor holds, i.e. after the BOM
 						// strip, not what the file occupied on disk.
+						// UI: row 257 - name the transcode: a UTF-16 file that is
+						// silently rewritten as UTF-8 on the next save is worth a
+						// word in the trace.
+						const std::string encNote = converted ? ", converted from UTF-16" : "";
 						Activity::Push("Loaded " + std::string(file) + " ("
-							+ std::to_string(text.size()) + " bytes) into the editor.");
+							+ std::to_string(text.size()) + " bytes" + encNote + ") into the editor.");
 						Toasts::Push(Toasts::Success, "Loaded " + std::string(file)
-							+ " (" + std::to_string(text.size()) + " bytes).");
+							+ " (" + std::to_string(text.size()) + " bytes" + encNote + ").");
 					}
 					else
 					{

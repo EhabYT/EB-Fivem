@@ -1,0 +1,859 @@
+#include "game_bridge.h"
+
+#include <Windows.h>
+#include <tlhelp32.h>
+
+#include <cstring>
+#include <cmath>
+
+// The in-process native bridge.  Read game_bridge.h first - it documents the
+// whole approach (runtime export resolution, no offsets, honest degradation).
+//
+// Native hashes in this file were verified against the name->hash mirror of the
+// native database before use.  The call route itself - fx::ScriptEngine::
+// CallNativeHandler - is a real DLL export of FiveM's scripting-gta component
+// (SCRT_EXPORT in code/components/scripting-gta/include/ScriptEngine.h); its
+// argument context is the four-field fx::ScriptContext from the same header,
+// which CallCtx below mirrors field for field.
+//
+// Vector3 returns use the raw RAGE convention: either written into the result
+// buffer directly, or produced into a caller-supplied scrVector slot that the
+// invoker copies back (SetVectorResults inside CallNativeHandler).  Which of
+// the two applies is decided once by the self-test below, empirically, by
+// asking for the camera position and rejecting every layout that cannot
+// produce a plausible answer.
+
+namespace Game
+{
+	// ------------------------------------------------------------------
+	// fx::ScriptContext mirror (layout copied from ScriptEngine.h)
+	// ------------------------------------------------------------------
+	struct CallCtx
+	{
+		void*     argBuf;
+		void*     retBuf;
+		int       numArgs;
+		int       numResults;
+		uintptr_t storage[32];   // fx::ScriptContext::MaxArguments * ArgumentSize
+
+		CallCtx()
+			: argBuf(storage), retBuf(storage), numArgs(0), numResults(0)
+		{
+			std::memset(storage, 0, sizeof(storage));
+		}
+
+		void PushI(int64_t v)       { storage[numArgs++] = (uintptr_t)v; }
+		void PushU(uint64_t v)      { storage[numArgs++] = (uintptr_t)v; }
+		void PushP(void* p)         { storage[numArgs++] = (uintptr_t)p; }
+		void PushF(float v)
+		{
+			uint32_t bits = 0;
+			std::memcpy(&bits, &v, sizeof(bits));
+			storage[numArgs++] = (uintptr_t)bits;
+		}
+
+		int32_t  ResultI32() const  { return *(const int32_t*)retBuf; }
+		uint64_t ResultU64() const  { return *(const uint64_t*)retBuf; }
+		float    ResultF32() const  { return *(const float*)retBuf; }
+	};
+
+	// scrVector as the raw layer sees it: each component in its own 8-byte
+	// slot (rage::scrVector in rage-scripting-five/include/scrEngine.h).
+	struct ScrVec
+	{
+		float    x; uint32_t pad0;
+		float    y; uint32_t pad1;
+		float    z; uint32_t pad2;
+	};
+
+	// ------------------------------------------------------------------
+	// Verified native hashes
+	// ------------------------------------------------------------------
+	static const uint64_t HASH_PLAYER_ID                        = 0x4F8644AF03D0E0D6ULL;
+	static const uint64_t HASH_PLAYER_PED_ID                    = 0xD80958FC74E988A6ULL;
+	static const uint64_t HASH_GET_PLAYER_PED                   = 0x43A66C31C68491C0ULL;
+	static const uint64_t HASH_GET_PLAYER_NAME                  = 0x6D0DE6A7B5DA71F8ULL;
+	static const uint64_t HASH_IS_PLAYER_DEAD                   = 0x424D4687FA1E5652ULL;
+	static const uint64_t HASH_GET_ENTITY_COORDS                = 0x3FEF770D40960D5AULL;
+	static const uint64_t HASH_IS_ENTITY_VISIBLE                = 0x47D6F43D77935C75ULL;
+	static const uint64_t HASH_IS_ENTITY_DEAD                   = 0x5F9532F3B5CC2551ULL;
+	static const uint64_t HASH_GET_ENTITY_HEALTH                = 0xEEF059FAD016D209ULL;
+	static const uint64_t HASH_GET_PED_MAX_HEALTH               = 0x4700A416E8324EF3ULL;
+	static const uint64_t HASH_GET_ENTITY_BONE_INDEX_BY_NAME    = 0xFB71170B7E76ACBAULL;
+	static const uint64_t HASH_GET_WORLD_POS_OF_ENTITY_BONE     = 0x44A8FCB8ED227738ULL;
+	static const uint64_t HASH_HAS_ENTITY_CLEAR_LOS_TO_ENTITY   = 0xFCDFF7B72D23A1ACULL;
+	static const uint64_t HASH_IS_ENTITY_ON_SCREEN              = 0xE659E47AF827484BULL;
+	static const uint64_t HASH_IS_PED_A_PLAYER                  = 0x12534C348C6CB68BULL;
+	static const uint64_t HASH_IS_PED_IN_ANY_VEHICLE            = 0x997ABD671D25CA0BULL;
+	static const uint64_t HASH_IS_PED_SHOOTING                  = 0x34616828CD07F1A1ULL;
+	static const uint64_t HASH_GET_VEHICLE_PED_IS_IN            = 0x9A9112A0FE9A4713ULL;
+	static const uint64_t HASH_SET_VEHICLE_FORWARD_SPEED        = 0xAB54A438726D25D5ULL;
+	static const uint64_t HASH_SET_VEHICLE_ENGINE_POWER_MULT    = 0x93A3996368C94158ULL;
+	static const uint64_t HASH_SET_PED_CAN_BE_KNOCKED_OFF_VEH   = 0x7A6535691B477C48ULL;
+	static const uint64_t HASH_SET_PED_CONFIG_FLAG              = 0x1913FE4CBF41C463ULL;
+	static const uint64_t HASH_SET_PLAYER_INVINCIBLE            = 0x239528EACDC3E7DEULL;
+	static const uint64_t HASH_SET_ENTITY_INVINCIBLE            = 0x3882114BDE571AD4ULL;
+	static const uint64_t HASH_SET_PLAYER_WEAPON_DMG_MOD        = 0xCE07B9F7817AADA3ULL;
+	static const uint64_t HASH_SET_SUPER_JUMP_THIS_FRAME        = 0x57FFF03E423A4C0BULL;
+	static const uint64_t HASH_IS_PLAYER_FREE_AIMING            = 0x2E397FD2ECD37C87ULL;
+	static const uint64_t HASH_GET_ENTITY_FREE_AIMING_AT        = 0x2975C866E6713290ULL;
+	static const uint64_t HASH_GET_GAMEPLAY_CAM_COORD           = 0x14D6F5678D8F1B37ULL;
+	static const uint64_t HASH_GET_GAMEPLAY_CAM_ROT             = 0x837765A25378F0BBULL;
+	static const uint64_t HASH_GET_GAMEPLAY_CAM_FOV             = 0x65019750A0324133ULL;
+	static const uint64_t HASH_SET_GAMEPLAY_CAM_RAW_PITCH       = 0x759E13EBC1C15C5AULL;
+	static const uint64_t HASH_SET_GAMEPLAY_CAM_RAW_YAW         = 0x103991D4A307D472ULL;
+	static const uint64_t HASH_WORLD3D_TO_SCREEN2D              = 0x34E82F05DF2974F5ULL;
+
+	// ------------------------------------------------------------------
+	// Bridge state
+	// ------------------------------------------------------------------
+	typedef bool (*CallNativeHandlerFn)(uint64_t, void*);
+
+	static volatile LONG        g_callFn = 0;          // CallNativeHandlerFn stored as LONG_PTR bits
+	static BridgeState          g_state = BridgeState::Untried;
+	static int                  g_attempts = 0;
+	static volatile LONG        g_callFaults = 0;
+	static bool                 g_vecPacked = true;    // true = result buffer, false = out-pointer
+	static bool                 g_vecOutFirst = false; // out-pointer goes before the other args
+	static bool                 g_projectionNative = false;
+
+	static CallNativeHandlerFn GetCall()
+	{
+		return (CallNativeHandlerFn)(uintptr_t)InterlockedCompareExchange(&g_callFn, 0, 0);
+	}
+
+	// ------------------------------------------------------------------
+	// SEH-guarded invoke and string copy.  No C++ objects in these frames, so
+	// __try stays legal (same rule as hkPresent in main.cpp).
+	// ------------------------------------------------------------------
+	static bool GuardedInvoke(void* fn, uint64_t hash, void* ctx)
+	{
+		__try
+		{
+			return ((CallNativeHandlerFn)fn)(hash, ctx);
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER)
+		{
+			InterlockedIncrement(&g_callFaults);
+			return false;
+		}
+	}
+
+	static bool GuardedCopyStr(char* dst, size_t dstLen, const char* src)
+	{
+		__try
+		{
+			size_t i = 0;
+			for (; i + 1 < dstLen && src[i] != '\0'; ++i)
+				dst[i] = src[i];
+			dst[i] = '\0';
+			return true;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER)
+		{
+			InterlockedIncrement(&g_callFaults);
+			dst[0] = '\0';
+			return false;
+		}
+	}
+
+	static bool CallRaw(uint64_t hash, CallCtx& c)
+	{
+		void* fn = (void*)GetCall();
+		if (fn == nullptr)
+			return false;
+		return GuardedInvoke(fn, hash, &c);
+	}
+
+	// ------------------------------------------------------------------
+	// Export resolution.  fx::ScriptEngine::CallNativeHandler is exported from
+	// whichever module compiled scripting-gta; the decorated name is stable
+	// for the signature, and the prefix scan below also catches mangling
+	// variants this file did not enumerate.
+	// ------------------------------------------------------------------
+	static const char kExportPrefix[] = "?CallNativeHandler@ScriptEngine@fx@@";
+
+	static const char* const kExportNames[] = {
+		"?CallNativeHandler@ScriptEngine@fx@@SA_N_KAEAVScriptContext@2@@Z",
+		"?CallNativeHandler@ScriptEngine@fx@@SA_N_KAEAVScriptContext@fx@@@Z",
+		"?CallNativeHandler@ScriptEngine@fx@@SA_N_KAEAVScriptContext@@@Z",
+	};
+
+	static void* ScanExportPrefix(HMODULE mod)
+	{
+		// Walk the PE export table of a module already mapped in this process.
+		const uint8_t* base = (const uint8_t*)mod;
+		__try
+		{
+			const IMAGE_DOS_HEADER* dos = (const IMAGE_DOS_HEADER*)base;
+			if (dos->e_magic != IMAGE_DOS_SIGNATURE)
+				return nullptr;
+			const IMAGE_NT_HEADERS* nt = (const IMAGE_NT_HEADERS*)(base + dos->e_lfanew);
+			if (nt->Signature != IMAGE_NT_SIGNATURE)
+				return nullptr;
+			const IMAGE_DATA_DIRECTORY& dir =
+				nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXPORT];
+			if (dir.VirtualAddress == 0)
+				return nullptr;
+			const IMAGE_EXPORT_DIRECTORY* exp =
+				(const IMAGE_EXPORT_DIRECTORY*)(base + dir.VirtualAddress);
+			const DWORD* names = (const DWORD*)(base + exp->AddressOfNames);
+			const WORD*  ords  = (const WORD*)(base + exp->AddressOfNameOrdinals);
+			const DWORD* funcs = (const DWORD*)(base + exp->AddressOfFunctions);
+			const size_t prefixLen = sizeof(kExportPrefix) - 1;
+			for (DWORD i = 0; i < exp->NumberOfNames; ++i)
+			{
+				const char* name = (const char*)(base + names[i]);
+				// The scan stays inside the export directory's name strings;
+				// a malformed image faults into the guard below.
+				size_t j = 0;
+				while (j < prefixLen && name[j] == kExportPrefix[j])
+					++j;
+				if (j != prefixLen)
+					continue;
+				const DWORD rva = funcs[ords[i]];
+				return (void*)(base + rva);
+			}
+			return nullptr;
+		}
+		__except (EXCEPTION_EXECUTE_HANDLER)
+		{
+			return nullptr;
+		}
+	}
+
+	static void* FindInModule(HMODULE mod)
+	{
+		if (mod == nullptr)
+			return nullptr;
+		for (size_t i = 0; i < sizeof(kExportNames) / sizeof(kExportNames[0]); ++i)
+		{
+			void* p = (void*)GetProcAddress(mod, kExportNames[i]);
+			if (p != nullptr)
+				return p;
+		}
+		return ScanExportPrefix(mod);
+	}
+
+	static bool TryResolve()
+	{
+		// Every loaded module first: which DLL hosts the export depends on how
+		// the client was assembled, and this stays correct across that.
+		HANDLE snap = CreateToolhelp32Snapshot(
+			TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, GetCurrentProcessId());
+		if (snap != INVALID_HANDLE_VALUE)
+		{
+			MODULEENTRY32 me;
+			me.dwSize = sizeof(me);
+			if (Module32First(snap, &me))
+			{
+				do
+				{
+					void* p = FindInModule(me.hModule);
+					if (p != nullptr)
+					{
+						InterlockedExchange(&g_callFn, (LONG)(uintptr_t)p);
+						CloseHandle(snap);
+						return true;
+					}
+				} while (Module32Next(snap, &me));
+			}
+			CloseHandle(snap);
+		}
+		// Snapshot can fail under some injectors; try the likely hosts by name.
+		static const char* const kHosts[] = {
+			"scripting-gta.dll", "citizen-scripting-core.dll",
+			"citizen-scripting-lua.dll", "citicore.dll",
+		};
+		for (size_t i = 0; i < sizeof(kHosts) / sizeof(kHosts[0]); ++i)
+		{
+			void* p = FindInModule(GetModuleHandleA(kHosts[i]));
+			if (p != nullptr)
+			{
+				InterlockedExchange(&g_callFn, (LONG)(uintptr_t)p);
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// ------------------------------------------------------------------
+	// Self-test helpers
+	// ------------------------------------------------------------------
+	static bool PlausibleVec(float x, float y, float z)
+	{
+		// Reject NaN, absurd extents and the exact-zero axes a layout misread
+		// produces (reading the padded slot layout as packed, or the reverse,
+		// forces one axis to zero; a real camera position essentially never
+		// has y == 0 or z == 0 exactly).
+		return x == x && y == y && z == z
+			&& x > -40000.0f && x < 40000.0f
+			&& y > -40000.0f && y < 40000.0f
+			&& z > -20000.0f && z < 20000.0f
+			&& y != 0.0f && z != 0.0f;
+	}
+
+	static Vec3 ReadPacked(const CallCtx& c)
+	{
+		const float* f = (const float*)c.retBuf;
+		Vec3 v;
+		v.x = f[0];
+		v.y = f[1];
+		v.z = f[2];
+		return v;
+	}
+
+	static bool TestVecPacked()
+	{
+		CallCtx c;
+		if (!CallRaw(HASH_GET_GAMEPLAY_CAM_COORD, c))
+			return false;
+		const Vec3 v = ReadPacked(c);
+		return PlausibleVec(v.x, v.y, v.z);
+	}
+
+	static bool TestVecOut(Vec3* out)
+	{
+		ScrVec sv;
+		std::memset(&sv, 0, sizeof(sv));
+		CallCtx c;
+		// A zero-argument native: the out pointer is the only argument there
+		// is.  The real first-vs-last decision is made with GET_ENTITY_COORDS
+		// below.
+		c.PushP(&sv);
+		if (!CallRaw(HASH_GET_GAMEPLAY_CAM_COORD, c))
+			return false;
+		Vec3 v;
+		v.x = sv.x;
+		v.y = sv.y;
+		v.z = sv.z;
+		if (out != nullptr)
+			*out = v;
+		return PlausibleVec(v.x, v.y, v.z);
+	}
+
+	// Refines the out-pointer position using a native that takes arguments
+	// AND returns a vector: GET_ENTITY_COORDS(ped, true).
+	static bool TestVecOutPosition(int ped)
+	{
+		ScrVec sv;
+		std::memset(&sv, 0, sizeof(sv));
+		{
+			CallCtx c;
+			c.PushI(ped);
+			c.PushI(1);
+			c.PushP(&sv);
+			if (CallRaw(HASH_GET_ENTITY_COORDS, c))
+			{
+				const Vec3 v = { sv.x, sv.y, sv.z };
+				if (PlausibleVec(v.x, v.y, v.z))
+				{
+					g_vecOutFirst = false;
+					return true;
+				}
+			}
+		}
+		std::memset(&sv, 0, sizeof(sv));
+		{
+			CallCtx c;
+			c.PushP(&sv);
+			c.PushI(ped);
+			c.PushI(1);
+			if (CallRaw(HASH_GET_ENTITY_COORDS, c))
+			{
+				const Vec3 v = { sv.x, sv.y, sv.z };
+				if (PlausibleVec(v.x, v.y, v.z))
+				{
+					g_vecOutFirst = true;
+					return true;
+				}
+			}
+		}
+		// The camera test already proved the out-pointer route works; keep the
+		// append order (the scripting layer pushes return slots last) rather
+		// than declaring the bridge dead over one native.
+		g_vecOutFirst = false;
+		return true;
+	}
+
+	// ------------------------------------------------------------------
+	// Public state API
+	// ------------------------------------------------------------------
+	BridgeState State() { return g_state; }
+
+	bool Ready() { return g_state == BridgeState::Ready; }
+
+	const char* StateText()
+	{
+		switch (g_state)
+		{
+		case BridgeState::Ready:
+			return g_projectionNative
+				? "Native bridge connected (screen projection: game)."
+				: "Native bridge connected (screen projection: approximate).";
+		case BridgeState::Searching:
+			return "Native bridge: searching for the scripting export...";
+		case BridgeState::Missing:
+			return "Native bridge unavailable on this build - gameplay features are disabled.";
+		default:
+			return "Native bridge: not initialised yet.";
+		}
+	}
+
+	const char* ProjectionMode()
+	{
+		if (g_state != BridgeState::Ready)
+			return "unavailable";
+		return g_projectionNative ? "native" : "math (approximate)";
+	}
+
+	void EnsureReady()
+	{
+		if (g_state == BridgeState::Ready || g_state == BridgeState::Missing)
+			return;
+
+		if (g_state == BridgeState::Untried)
+			g_state = BridgeState::Searching;
+
+		++g_attempts;
+
+		// Resolve the export.  One real scan per second; a too-early inject
+		// still finds the scripting component once it is loaded.  Past two
+		// minutes of misses, report the honest failure and stop retrying.
+		if (GetCall() == nullptr)
+		{
+			if ((g_attempts % 60) != 1)
+			{
+				if (g_attempts > 120 * 60)
+					g_state = BridgeState::Missing;
+				return;
+			}
+			TryResolve();
+			if (GetCall() == nullptr)
+			{
+				if (g_attempts > 120 * 60)
+					g_state = BridgeState::Missing;
+				return;
+			}
+		}
+
+		// The call route resolved - prove it works before claiming Ready.
+		// While the session is still loading, PLAYER_PED_ID is 0: defer rather
+		// than judge the bridge from a loading screen.
+		CallCtx pedC;
+		if (!CallRaw(HASH_PLAYER_PED_ID, pedC))
+		{
+			// Handler missing for the probe native: nothing can be trusted.
+			if (g_attempts > 120 * 60)
+				g_state = BridgeState::Missing;
+			return;
+		}
+		const int ped = pedC.ResultI32();
+		if (ped == 0)
+			return;   // still loading; try again next second
+
+		CallCtx fovC;
+		float fov = 0.0f;
+		if (CallRaw(HASH_GET_GAMEPLAY_CAM_FOV, fovC))
+			fov = fovC.ResultF32();
+		if (!(fov >= 1.0f && fov <= 170.0f))
+		{
+			// Scalars do not round-trip: wrong symbol or wrong ABI.
+			g_state = BridgeState::Missing;
+			return;
+		}
+
+		// Vector3 return layout: packed in the result buffer, or produced into
+		// a pushed scrVector slot.
+		if (TestVecPacked())
+		{
+			g_vecPacked = true;
+		}
+		else if (TestVecOut(nullptr))
+		{
+			g_vecPacked = false;
+			TestVecOutPosition(ped);
+		}
+		else
+		{
+			g_state = BridgeState::Missing;
+			return;
+		}
+
+		// Screen projection: use the game's own mapper when its handler is
+		// registered, otherwise the camera-math fallback.
+		CallCtx w2s;
+		g_projectionNative = CallRaw(HASH_WORLD3D_TO_SCREEN2D, w2s);
+
+		g_state = BridgeState::Ready;
+	}
+
+	// ------------------------------------------------------------------
+	// Vector-returning invoke through the validated convention
+	// ------------------------------------------------------------------
+	static Vec3 InvokeVec(uint64_t hash, CallCtx& c)
+	{
+		Vec3 zero = { 0.0f, 0.0f, 0.0f };
+		if (g_vecPacked)
+		{
+			if (!CallRaw(hash, c))
+				return zero;
+			return ReadPacked(c);
+		}
+		ScrVec sv;
+		std::memset(&sv, 0, sizeof(sv));
+		if (g_vecOutFirst)
+		{
+			// Insert the out pointer in front of the already-pushed args.
+			for (int i = c.numArgs; i > 0; --i)
+				c.storage[i] = c.storage[i - 1];
+			c.storage[0] = (uintptr_t)&sv;
+			c.numArgs += 1;
+		}
+		else
+		{
+			c.PushP(&sv);
+		}
+		if (!CallRaw(hash, c))
+			return zero;
+		Vec3 v;
+		v.x = sv.x;
+		v.y = sv.y;
+		v.z = sv.z;
+		return v;
+	}
+
+	// ------------------------------------------------------------------
+	// World -> screen
+	// ------------------------------------------------------------------
+	bool WorldToScreen(const Vec3& world, float& sx, float& sy,
+		float displayW, float displayH)
+	{
+		if (!Ready())
+			return false;
+
+		if (g_projectionNative)
+		{
+			float px = 0.0f, py = 0.0f;
+			CallCtx c;
+			c.PushF(world.x);
+			c.PushF(world.y);
+			c.PushF(world.z);
+			c.PushP(&px);
+			c.PushP(&py);
+			if (!CallRaw(HASH_WORLD3D_TO_SCREEN2D, c) || c.ResultI32() == 0)
+				return false;
+			if (px != px || py != py)
+				return false;
+			sx = px;
+			sy = py;
+			return true;
+		}
+
+		// Approximate projection from camera position/rotation/fov.  The fov
+		// native is treated as vertical; the game mapper above is preferred
+		// exactly because conventions like that cannot be proven from here.
+		const Vec3 cam = GetGameplayCamCoord();
+		const Vec3 rot = GetGameplayCamRot();
+		const float fovDeg = GetGameplayCamFov();
+		const float w = displayW, h = displayH;
+		if (w <= 0.0f || h <= 0.0f || fovDeg <= 1.0f)
+			return false;
+
+		const float rx = rot.x * (3.14159265358979f / 180.0f);
+		const float rz = rot.z * (3.14159265358979f / 180.0f);
+		const float cy = std::cos(rx);
+		Vec3 fwd;
+		fwd.x = -std::sin(rz) * cy;
+		fwd.y = std::cos(rz) * cy;
+		fwd.z = std::sin(rx);
+		Vec3 right;
+		right.x = -fwd.y;
+		right.y = fwd.x;
+		right.z = 0.0f;
+		const float rl = std::sqrt(right.x * right.x + right.y * right.y);
+		if (rl < 0.0001f)
+			return false;
+		right.x /= rl;
+		right.y /= rl;
+		Vec3 up;
+		up.x = right.y * fwd.z;
+		up.y = -right.x * fwd.z;
+		up.z = right.x * fwd.y - right.y * fwd.x;
+
+		const float dx = world.x - cam.x;
+		const float dy = world.y - cam.y;
+		const float dz = world.z - cam.z;
+		const float depth = dx * fwd.x + dy * fwd.y + dz * fwd.z;
+		if (depth <= 0.05f)
+			return false;
+		const float rxv = dx * right.x + dy * right.y + dz * right.z;
+		const float uyv = dx * up.x + dy * up.y + dz * up.z;
+		const float tanHalf = std::tan(fovDeg * 0.5f * (3.14159265358979f / 180.0f));
+		if (tanHalf <= 0.0001f)
+			return false;
+		sx = 0.5f + (rxv / (depth * tanHalf * (w / h))) * 0.5f;
+		sy = 0.5f - (uyv / (depth * tanHalf)) * 0.5f;
+		return true;
+	}
+
+	// ------------------------------------------------------------------
+	// Typed wrappers
+	// ------------------------------------------------------------------
+	int PlayerId()
+	{
+		CallCtx c;
+		return CallRaw(HASH_PLAYER_ID, c) ? c.ResultI32() : 0;
+	}
+
+	int PlayerPedId()
+	{
+		CallCtx c;
+		return CallRaw(HASH_PLAYER_PED_ID, c) ? c.ResultI32() : 0;
+	}
+
+	int GetPlayerPed(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		return CallRaw(HASH_GET_PLAYER_PED, c) ? c.ResultI32() : 0;
+	}
+
+	bool GetPlayerName(int player, char* out, size_t outLen)
+	{
+		if (out == nullptr || outLen == 0)
+			return false;
+		out[0] = '\0';
+		CallCtx c;
+		c.PushI(player);
+		if (!CallRaw(HASH_GET_PLAYER_NAME, c))
+			return false;
+		const char* s = (const char*)(uintptr_t)c.ResultU64();
+		if (s == nullptr)
+			return false;
+		return GuardedCopyStr(out, outLen, s);
+	}
+
+	bool IsPlayerDead(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		return CallRaw(HASH_IS_PLAYER_DEAD, c) && c.ResultI32() != 0;
+	}
+
+	bool IsPedAPlayer(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		return CallRaw(HASH_IS_PED_A_PLAYER, c) && c.ResultI32() != 0;
+	}
+
+	bool IsPedInAnyVehicle(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(0);
+		return CallRaw(HASH_IS_PED_IN_ANY_VEHICLE, c) && c.ResultI32() != 0;
+	}
+
+	bool IsPedShooting(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		return CallRaw(HASH_IS_PED_SHOOTING, c) && c.ResultI32() != 0;
+	}
+
+	int GetPedMaxHealth(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		return CallRaw(HASH_GET_PED_MAX_HEALTH, c) ? c.ResultI32() : 0;
+	}
+
+	Vec3 GetEntityCoords(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(1);   // BOOL alive
+		return InvokeVec(HASH_GET_ENTITY_COORDS, c);
+	}
+
+	bool IsEntityVisible(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return CallRaw(HASH_IS_ENTITY_VISIBLE, c) && c.ResultI32() != 0;
+	}
+
+	bool IsEntityDead(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return CallRaw(HASH_IS_ENTITY_DEAD, c) && c.ResultI32() != 0;
+	}
+
+	int GetEntityHealth(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return CallRaw(HASH_GET_ENTITY_HEALTH, c) ? c.ResultI32() : 0;
+	}
+
+	int GetEntityBoneIndexByName(int entity, const char* name)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushP((void*)name);
+		return CallRaw(HASH_GET_ENTITY_BONE_INDEX_BY_NAME, c) ? c.ResultI32() : -1;
+	}
+
+	Vec3 GetWorldPositionOfEntityBone(int entity, int boneIndex)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(boneIndex);
+		return InvokeVec(HASH_GET_WORLD_POS_OF_ENTITY_BONE, c);
+	}
+
+	bool HasEntityClearLosToEntity(int from, int to, int traceType)
+	{
+		CallCtx c;
+		c.PushI(from);
+		c.PushI(to);
+		c.PushI(traceType);
+		return CallRaw(HASH_HAS_ENTITY_CLEAR_LOS_TO_ENTITY, c) && c.ResultI32() != 0;
+	}
+
+	bool IsEntityOnScreen(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return CallRaw(HASH_IS_ENTITY_ON_SCREEN, c) && c.ResultI32() != 0;
+	}
+
+	int GetVehiclePedIsIn(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(0);   // BOOL lastVehicle
+		return CallRaw(HASH_GET_VEHICLE_PED_IS_IN, c) ? c.ResultI32() : 0;
+	}
+
+	void SetVehicleForwardSpeed(int vehicle, float speed)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushF(speed);
+		CallRaw(HASH_SET_VEHICLE_FORWARD_SPEED, c);
+	}
+
+	void SetVehicleEnginePowerMultiplier(int vehicle, float percent)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushF(percent);
+		CallRaw(HASH_SET_VEHICLE_ENGINE_POWER_MULT, c);
+	}
+
+	void SetPedCanBeKnockedOffVehicle(int ped, int state)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(state);
+		CallRaw(HASH_SET_PED_CAN_BE_KNOCKED_OFF_VEH, c);
+	}
+
+	void SetPedConfigFlag(int ped, int flag, bool value)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(flag);
+		c.PushI(value ? 1 : 0);
+		CallRaw(HASH_SET_PED_CONFIG_FLAG, c);
+	}
+
+	void SetPlayerInvincible(int player, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_INVINCIBLE, c);
+	}
+
+	void SetEntityInvincible(int entity, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_ENTITY_INVINCIBLE, c);
+	}
+
+	void SetPlayerWeaponDamageModifier(int player, float modifier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		CallRaw(HASH_SET_PLAYER_WEAPON_DMG_MOD, c);
+	}
+
+	void SetSuperJumpThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_SUPER_JUMP_THIS_FRAME, c);
+	}
+
+	bool IsPlayerFreeAiming(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		return CallRaw(HASH_IS_PLAYER_FREE_AIMING, c) && c.ResultI32() != 0;
+	}
+
+	bool GetEntityPlayerIsFreeAimingAt(int player, int* entity)
+	{
+		if (entity == nullptr)
+			return false;
+		*entity = 0;
+		int64_t out = 0;
+		CallCtx c;
+		c.PushI(player);
+		c.PushP(&out);
+		if (!CallRaw(HASH_GET_ENTITY_FREE_AIMING_AT, c) || c.ResultI32() == 0)
+			return false;
+		*entity = (int)out;
+		return true;
+	}
+
+	Vec3 GetGameplayCamCoord()
+	{
+		CallCtx c;
+		return InvokeVec(HASH_GET_GAMEPLAY_CAM_COORD, c);
+	}
+
+	Vec3 GetGameplayCamRot()
+	{
+		CallCtx c;
+		return InvokeVec(HASH_GET_GAMEPLAY_CAM_ROT, c);
+	}
+
+	float GetGameplayCamFov()
+	{
+		CallCtx c;
+		return CallRaw(HASH_GET_GAMEPLAY_CAM_FOV, c) ? c.ResultF32() : 0.0f;
+	}
+
+	void SetGameplayCamRawPitch(float pitch)
+	{
+		CallCtx c;
+		c.PushF(pitch);
+		CallRaw(HASH_SET_GAMEPLAY_CAM_RAW_PITCH, c);
+	}
+
+	void SetGameplayCamRawYaw(float yaw)
+	{
+		CallCtx c;
+		c.PushF(yaw);
+		CallRaw(HASH_SET_GAMEPLAY_CAM_RAW_YAW, c);
+	}
+}

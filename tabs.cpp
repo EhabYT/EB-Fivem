@@ -8,6 +8,7 @@
 #include "exec.h"
 #include "resources.h"
 #include "luamenus.h"
+#include "gameplay.h"
 #include "config.h"
 
 namespace Tabs
@@ -21,6 +22,7 @@ namespace Tabs
 		case Menu::TabExecutor:  Executor::Render();  break;
 		case Menu::TabResources: Resources::Render(); break;
 		case Menu::TabMenus:     Menus::Render();     break;
+		case Menu::TabGameplay:  Gameplay::Render();  break;
 		case Menu::TabConfig:    Config::Render();    break;
 
 		case Menu::TabDefault:

@@ -41,6 +41,7 @@ namespace Menu
 		{ ICON_FA_CODE     " Executor", TabExecutor  },
 		{ ICON_FA_DOWNLOAD " Resources", TabResources },
 		{ ICON_FA_BOOK     " Menus",     TabMenus     },
+		{ ICON_FA_BULLSEYE " Gameplay",  TabGameplay  },
 		{ ICON_FA_COGS     " Config",    TabConfig    },
 	};
 
@@ -199,7 +200,9 @@ namespace Menu
 
 		ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 4);
 		ImGui::SetCursorPosX(0);
-		Gui::Seperator("##main_seperator_5", SidebarWidth(), 1.0f);
+		// One trailing separator after the loop's own _1.._5; the id moves with
+		// the entry count so it can never collide with a loop separator.
+		Gui::Seperator("##main_seperator_6", SidebarWidth(), 1.0f);
 
 		// The footer was pinned to SetCursorPosY(380) and (399): 19px apart, less
 		// than one 20px text line, so the two strings drew on top of each other,
@@ -792,7 +795,7 @@ namespace Menu
 		// tab switches, so ImGui state and the persisted position survive them.
 		static const char* const titles[] = {
 			"EBengin", "EBengin - Executor", "EBengin - Resources",
-			"EBengin - Menus", "EBengin - Config",
+			"EBengin - Menus", "EBengin - Gameplay", "EBengin - Config",
 		};
 		char title[64];
 		snprintf(title, sizeof(title), "%s###ebengin_shell",
@@ -838,7 +841,7 @@ namespace Menu
 				IM_COL32(29, 81, 136, 255), IM_COL32(93, 156, 214, 255));
 		}
 
-		// UI: row 150 - Ctrl+Tab / Ctrl+Shift+Tab cycle all five tabs, landing
+		// UI: row 150 - Ctrl+Tab / Ctrl+Shift+Tab cycle all six tabs, landing
 		// included.  The editor consumes plain Tab for indent but leaves the
 		// Ctrl chord alone (TextEditor checks !ctrl), so this stays safe while
 		// the editor has focus.
@@ -847,7 +850,7 @@ namespace Menu
 		if (ImGui::GetIO().KeyCtrl && !ImGui::GetIO().KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Tab, false))
 		{
 			const int dir = ImGui::GetIO().KeyShift ? -1 : 1;
-			Tab = (Tab + dir + 5) % 5;
+			Tab = (Tab + dir + 6) % 6;
 			Settings::Current.Tab = Tab;
 			Settings::Save();
 			// UI: row 152 - keyboard users cycling tabs keep the nav cursor on

@@ -10,6 +10,54 @@
 
 namespace Settings
 {
+	// Gameplay tab preferences (aimbot, ESP, combat, vehicle & movement,
+	// overlay).  Stored as plain integers - 0/1 flags, values, 0xRRGGBB
+	// colours - so settings.ini stays the flat key=value file it is; see
+	// the [gameplay] section in settings.cpp.  Defaults are compiled here
+	// and reused as the ini load defaults.
+	struct GameplayPrefs
+	{
+		// aimbot
+		int Aimbot      = 0;
+		int AimMode     = 0;     // 0 camera write, 1 mouse movement
+		int AimKey      = 0;     // VK to hold; 0 = always active
+		int AimBone     = 0;     // 0 head, 1 chest, 2 pelvis
+		int AimFov      = 12;    // FOV limit, percent of screen height
+		int AimSmooth   = 6;     // 1..20, higher = smoother/slower
+		int AimDistance = 300;   // metres
+		int AimVisible  = 1;
+		// esp
+		int Esp         = 0;
+		int EspBoxes    = 1;
+		int EspSkeleton = 1;
+		int EspNames    = 1;
+		int EspHealth   = 1;
+		int EspDistance = 1;
+		int EspVehicles = 1;
+		int EspDistanceMax = 300;   // metres
+		int EspOpacity  = 100;      // percent
+		int EspColorVisible = 0x78DC82;
+		int EspColorHidden  = 0xE65A5A;
+		// combat
+		int Triggerbot  = 0;
+		int TriggerVisible = 1;
+		int TriggerDelay = 120;     // ms between shots
+		int Godmode     = 0;
+		int VehicleGod  = 0;
+		int WeaponDamage = 100;     // percent (100 = stock)
+		// vehicle & movement
+		int BoostKey    = 0;        // VK to hold; 0 = feature off
+		int BoostSpeed  = 120;      // km/h
+		int EnginePower = 0;        // percent added (0 = stock)
+		int SuperJump   = 0;
+		int Seatbelt    = 0;
+		// overlay
+		int Crosshair   = 0;
+		int CrossStyle  = 0;        // 0 dot, 1 cross
+		int CrossSize   = 6;        // px
+		int FovCircle   = 1;
+	};
+
 	struct Prefs
 	{
 		int WindowX   = -1;      // -1 => never persisted, let ImGui place it
@@ -25,6 +73,10 @@ namespace Settings
 		int  ScalePercent   = 100;    // interface scale 70..200 (%), applied as style.FontScaleMain
 		std::vector<std::string> Recent;  // last used editor files, newest first, cap 5
 		std::string ResourceName;         // UI: row 154 - persisted dump-target resource
+
+		// Gameplay tab preferences; declared at namespace scope (above) so the
+		// feature code can name the type as Settings::GameplayPrefs.
+		GameplayPrefs Gameplay;
 	};
 
 	extern Prefs Current;        // defined in settings.cpp

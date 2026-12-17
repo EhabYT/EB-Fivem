@@ -1,15 +1,159 @@
 # Changelog
 
 All entries are work on this repository's session branches, newest first:
-PR #1's `arena/57915bfa-eb-fivem` (merged into `main` as `8d8ea8e`), then the
-current `arena/c5d3e349-eb-fivem`.
-Scope note: everything here is interface, tooling or documentation level. The
-payloads this menu's names suggest (script execution, resource stopping, menu
-launching, kernel access, ESP, aimbot) are deliberately **not** implemented and
-say so in the UI - see README and PR #1.
+PR #1's `arena/57915bfa-eb-fivem` (merged into `main` as `8d8ea8e`), the
+session branches merged through PR #7, then the current
+`arena/7f70b0bf-eb-fivem`.
+Scope note: entries up to row 259 are interface, tooling or documentation
+level. The payloads this menu's names suggest (script execution, resource
+stopping, menu launching, kernel access) are deliberately **not** implemented
+and say so in the UI - see README and PR #1. Row 260 changes that for two of
+them: aimbot and ESP - with triggerbot, godmode, vehicle and movement features
+beside them - are now real, routed through the FiveM client's own scripting
+engine by the native bridge in `game_bridge.cpp`, presented in a sixth
+**Gameplay** tab that says exactly what is connected and greys out when it is
+not. The remaining payloads still say no in the UI.
 
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
+
+## A real gameplay layer: the native bridge, aimbot, ESP and the Gameplay tab (row 260)
+- `game_bridge.h` / `game_bridge.cpp` - the first code in this repository that reaches game
+  state at all. The bridge finds the FiveM client's own scripting engine at runtime (Toolhelp
+  module walk, the three published C++ manglings of `fx::ScriptEngine::CallNativeHandler`,
+  then an export-table prefix scan and the named host modules) and calls documented natives
+  through it in the engine's own one-slot-per-argument context layout, behind an SEH guard -
+  no memory writes, no pattern scanning of game code. Every native is embedded by its
+  documented 64-bit hash with its name in the source, verified against the published native
+  list. Vector3 returns are resolved against the running client (packed-float ABI vs. the two
+  scrVector-pointer ABIs, chosen by a three-probe self-test once `PLAYER_PED_ID` reports a
+  session; the engine's `SetVectorResults` runs inside the call). The module exposes
+  `WorldToScreen` (the raw game-to-screen projection native with a camera-math fallback) and
+  `Ready()`, the gate the whole tab hangs on; resolution retries for 120 s and then reports
+  `Missing` honestly instead of looping forever.
+- `esp.h` / `esp.cpp` - live-ped enumeration over the player index space (0..255, the
+  documented id resolution), head/foot projection, and a 19-bone skeleton whose positions are
+  resolved by bone *name* (`GET_ENTITY_BONE_INDEX_BY_NAME`) and
+  `GET_WORLD_POSITION_OF_ENTITY_BONE` - the ragereturn-era bone-coordinate natives are not in
+  the documented set, so the build does not call them. Boxes, skeletons, names, health bars,
+  distances, vehicle tags, crosshair and the aimbot FOV circle are drawn on the background
+  draw list; `Esp::List()` is the shared per-frame cache the aimbot reads.
+- `aimbot.h` / `aimbot.cpp` - a sticky nearest-in-FOV target, then one of the two steering
+  modes the user selects in the tab: a camera servo (a 2° activation probe measures
+  screen-fraction per degree of camera rotation, then a proportional, smoothed, clamped step
+  toward the target bone through the documented gameplay-camera pitch/yaw getters and
+  writers) or smoothed `SendInput` mouse steering. There is no documented control-value
+  setter native, and the build does not invent one - the two modes are the two paths natives
+  actually expose. The window must be foreground before either mode writes anything.
+- `features.h` / `features.cpp` - triggerbot (free-aim entity probe + scripted click with a
+  configurable delay and an optional line-of-sight gate), godmode and vehicle invincibility
+  (per-frame re-assert of health and proof flags), weapon damage multiplier, speed boost
+  (held key), engine power, super jump and seatbelt (the seatbelt config flag plus
+  `SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE`). Every effect re-asserts per frame and restores the
+  stock game value the moment its switch goes off.
+- `gameplay.h` / `gameplay.cpp` and the integration (`menu.h`/`menu.cpp` sidebar + `TabId`,
+  `tabs.cpp`, `main.cpp`, `settings.h`/`settings.cpp`, the project files): a sixth
+  **Gameplay** tab between Menus and Config - bridge status line on top, two scrolling
+  half-columns of toggle / key-bind / combo / slider / colour rows (Aimbot + ESP left,
+  Combat / Vehicle & Movement / Overlay right), key capture that accepts mouse buttons,
+  persisted under `[gameplay]` with clamped loads and immediate saves. The tab is honest
+  about its state: while the bridge is not connected the status line says so and every row
+  is disabled. `main.cpp` runs `Gameplay::Tick()` every frame and refuses the toggle-key
+  edge while a key capture is running.
+- Verification on the only toolchain this branch has: every translation unit - the ten new
+  ones and every touched one - cross-compiles clean with clang targeting
+  `x86_64-windows-gnu` (`zig c++` in MSVC-compatible mode, real SEH for
+  `game_bridge.cpp`'s `__try/__except`); `docs/api_sweep.py` is clean against the vendored
+  1.93.0; the include graph was regenerated (45 nodes, 108 edges); all nine preview renders
+  were regenerated with the new sidebar row, and a fifth shell render (`--gameplay`) was
+  added with asserts pinning every row label to the half-column width the layout really
+  has. The one defect this work introduced and the cross-compile caught immediately:
+  `GameplayPrefs` was first nested inside `Settings::Prefs` while the tab addresses it as
+  `Settings::GameplayPrefs` - moved to namespace scope before anything else landed. What
+  none of this has seen is a live FiveM client; the README's honesty sections say that in
+  as many words.
+
+## A named HUD-corner row, an owned clipboard and a loader-lock-free DllMain (row 259)
+- `config.cpp` (Config tab, Interface block): the HUD-corner combo was stretched to the full
+  Config-pane width while keeping the visible label `Corner`. ImGui 1.93 renders a combo's
+  label *after* its frame, so the label was pushed past the pane's clip rect and never drawn -
+  the row was a full-width control with no name. The pane now draws the label itself
+  (`AlignTextToFramePadding` + `TextUnformatted` + `SameLine`) and gives the frame the rest of
+  the row; the combo keeps a stable id (`###ui_hud_corner`), and the label gives up its width
+  (`HUD`) when the pane is too narrow for the label *and* the widest value (`Bottom right`).
+  The row stays one line high - the pane has no vertical budget to spare. Measured against the
+  vendored ImGui with a headless geometry probe: label x 242..301, frame x 309..458 (the pane's
+  clip edge), the widest value fits exactly, the row height is unchanged at 36px.
+- `clipboard.h` (the shared writer behind "Copy diagnostics", the session-log copy, the
+  dump-path copy and the trigger copy): the clipboard was opened with a NULL owner and the
+  result of `EmptyClipboard()` was ignored. With a NULL owner `EmptyClipboard()` sets the
+  clipboard owner to NULL as well, and `SetClipboardData()` fails without an owner - the copy
+  published nothing while the UI reported success. The clipboard is now opened with a real
+  owner (the host window, with a hidden message-only window as the fallback), `EmptyClipboard()`
+  is checked and aborts the copy when it fails, `CF_UNICODETEXT` is published first, and a copy
+  counts as copied only when that format is on the clipboard - the old `okA || okW` answer
+  reported a half-finished copy as a success.
+- `main.cpp` (the DLL lifecycle): `DllMain` performed file-backed work under the loader lock -
+  the rejected duplicate attach called `LogHookLine()`, the process-exit DETACH called
+  `Settings::Save()` and `LogHookLine()`, the dynamic unload did the same. A file write under
+  the loader lock can deadlock (a filesystem filter driver that wants the loader lock waits for
+  the very thread that holds it). `DllMain` now writes no file at all: the duplicate attach
+  reports through the debugger output, the process-exit line is written by the window thread
+  when the host window closes (`WM_CLOSE`), and the clean-unload line and the settings flush run
+  on an unload writer thread that `DllMain` starts and waits for (bounded, 3s). One end line per
+  session, whichever arrives first.
+- `docs/render_preview.py` mirrors the runtime again: the corner row's assert now uses the real
+  numbers (the arrow button reserves `GetFrameHeight()`, not the 12px the old assert assumed),
+  and the row is documented as "the pane draws the label itself".
+- `README.md` (the DETACH flow) and `BUILD.md` (sections 3 and 9, fix table row 259) describe
+  the new lifecycle; the include graph was regenerated for the new `clipboard.h` -> `gui.h` edge.
+- All eight preview scenes remain byte-identical.
+
+## Trigger rows that keep their button, and the working-directory asset fallback (row 258)
+- `resources.cpp` (Resources tab, Triggers sub-tab): the "Copy" button used to sit right behind
+  the trigger text (`SameLine`). The trigger strings are longer than the list - five of the
+  eighteen push the button out of the list box (the longest needs ~750px of text where the
+  row has ~560px), and a plain child window has no horizontal scrollbar (that needs
+  `ImGuiWindowFlags_HorizontalScrollbar`), so the row's only action was clipped away and could
+  not be reached. Every row is a two-column table now, the same pattern the shell uses for its
+  sidebar/content split: the text takes the stretch column and wraps inside it, the button
+  keeps a fixed 55px column at the right edge. The rows keep the 4px gap the `ItemSpacing`
+  gave them (`CellPadding.y = 2`).
+- `main.cpp` / `assets.h` (asset resolution): `ResolveAssetPath()` promised a fallback to the
+  process working directory - in `assets.h`, in the comment above the function, in the logo
+  comment and in BUILD.md section 3 - but always returned `<DLL dir>\<file>`. It stays
+  module-relative (that is where the README, the diagnostics line and the "Open settings
+  folder" button say `settings.ini`, `EBengin.log` and the `Dumps` folder live), and a new
+  `ResolveAssetPathWithFallback()` implements the documented fallback for the read-only logo:
+  the module-relative copy wins, the bare relative name is used only when the file is not next
+  to the DLL but is in the working directory, and a file that is in neither place keeps the
+  module-relative path - so a missing logo still falls back to the text logo.
+- `BUILD.md` section 3 and `README.md` now say exactly which asset is looked up where; the
+  preview renderer gained a layout check for the trigger rows (the sub-tab itself is still
+  never rendered).
+- All eight preview scenes remain byte-identical.
+
+## Font fallback, UTF-16 loads, button text and stable widget ids (row 257)
+- `main.cpp` (font loading): the shell font is no longer a single hard-coded file. Bahnschrift
+  ships with Windows 10 1709, the documented minimum is 1607 - and `AddFontDefault()` then picked
+  ImGui's *bitmap* 13px face (its heuristic: `FontSizeBase` 13 * `FontScaleMain` 1.0 *
+  `FontScaleDpi` 1.0 = 13 < 15), so the whole shell rendered tiny against 20px metrics. The
+  chain is now Bahnschrift -> Segoe UI -> Arial, and the last resort is ImGui's scalable
+  embedded face at 20px, so the interface scale keeps working everywhere.
+- `exec.cpp` (`ReadFileText`): a UTF-16 file with a BOM (PowerShell 5.1 redirection, Notepad
+  "UTF-16 LE") used to reach the editor as raw code units - every second byte a NUL - and the
+  next Save wrote that mojibake back over the script. The BOM is now detected, the text is
+  transcoded to UTF-8 on the way in, and the conversion is named in the activity log and the
+  toast ("converted from UTF-16"). The UTF-8 BOM strip and the plain UTF-8 path are unchanged.
+- `gui.h` (`PrimaryButton`): the label is measured with the `##id` part hidden but was drawn in
+  full - with an id suffix the button drew the suffix and was centred wrong. Both now use
+  `ImGui::FindRenderedTextEnd`, so measure and draw are the same string.
+- `config.cpp`, `luamenus.cpp`, `resources.cpp`: the three buttons whose label follows live
+  state (key capture, `Run <name>`, `Stop <name>`) get a stable id via the `###` marker
+  (`###toggle_key_capture`, `###run_menu`, `###stop_resource`). The label is the widget id, so
+  every label change used to give the button a new id and drop the keyboard focus and the hover
+  state.
+- All eight preview scenes remain byte-identical.
 
 ## Recent-popup state, shared filter buffer, session counter & toast lifetime (row 256)
 - `exec.cpp` (Recent popup): bound the entry by value instead of by reference into

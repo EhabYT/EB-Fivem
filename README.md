@@ -56,26 +56,39 @@ Everything is vendored in-tree — no submodules, no package manager, no externa
 > stubs. The names are the repository's own lists; launching them remains
 > unimplemented and says so.
 
+![EBengin menu preview - Gameplay tab](docs/preview_gameplay.png)
+
+> Fifth render (`python docs/render_preview.py --gameplay`): the **Gameplay
+> tab** with the native bridge connected - the green status line names the
+> screen-projection backend, and below it the two scrolling half-columns of
+> live controls: aimbot with its key-bind row, steering and bone combos and
+> FOV/smoothing sliders, the ESP switches with their colour chips, then
+> triggerbot and the weapon row, the vehicle block and the crosshair overlay.
+> Every label and value string is `gameplay.cpp`'s own. When the bridge is not
+> connected the line turns grey (`Native bridge not available.`), the hint
+> changes and every row below is drawn disabled - that state is what a
+> machine without the game behind it will see.
+
 First open after inject shows a branded start card instead of the shell - logo,
-name, credit line and `Fully updated since 2026` status line, dismissed with Continue.  Fifth render
+name, credit line and `Fully updated since 2026` status line, dismissed with Continue.  Sixth render
 (`python docs/render_preview.py --splash`):
 
 ![EBengin splash card](docs/preview_splash.png)
 
 While the overlay is closed, the frame-rate line lives on as a small HUD plate over
-the scene, with the `Remade : by EB` credit and `Fully updated since 2026` status lines beneath it (Config -> `FPS HUD`, on by default, persisted as `[ui] hud`; the plate corner is `Corner`, persisted as `[ui] hudcorner`).  Sixth render
+the scene, with the `Remade : by EB` credit and `Fully updated since 2026` status lines beneath it (Config -> `FPS HUD`, on by default, persisted as `[ui] hud`; the plate corner is `Corner`, persisted as `[ui] hudcorner`).  Seventh render
 (`python docs/render_preview.py --hud`), on a mid-tone scene stand-in:
 
 ![EBengin FPS HUD](docs/preview_hud.png)
 
 The landing tab - diagnostics sparkline, uptime line and the session activity
-log with its Copy/Clear pair - is the seventh render
+log with its Copy/Clear pair - is the eighth render
 (`python docs/render_preview.py --default`):
 
 ![EBengin landing tab](docs/preview_default.png)
 
 The session key gate in front of splash and shell (row 155: key `eb`, local
-plaintext compare, unlocked once per inject) is the eighth render
+plaintext compare, unlocked once per inject) is the ninth render
 (`python docs/render_preview.py --key`), depicted with its empty password
 field:
 
@@ -101,6 +114,11 @@ field:
 | [`resources.h`](resources.h) · [`resources.cpp`](resources.cpp) | Resources tab — file browser, trigger list, resource stopper, dumps |
 | [`config.h`](config.h) · [`config.cpp`](config.cpp) | Config tab — interface preferences (toggle key, animations, toasts, FPS HUD, scale, reset) plus the inert Safe Mode / ScriptHook Bypass placeholders - greyed headings, switches labelled `Enabled (no effect)`, inert tooltips - and the About block: brand, credit, `Fully updated since 2026` status line, ImGui version, build configuration, host scale, not-writable warning, Copy diagnostics, Open settings folder |
 | [`luamenus.h`](luamenus.h) · [`luamenus.cpp`](luamenus.cpp) | Menus tab — free / premium menu lists |
+| [`gameplay.h`](gameplay.h) · [`gameplay.cpp`](gameplay.cpp) | **Gameplay tab** — the one tab that drives live game state: the bridge status line, then two scrolling half-columns of toggle / key-bind / combo / slider / colour rows (Aimbot + ESP, Combat, Vehicle & Movement, Overlay), every control persisted under `[gameplay]`, each row greyed out until the native bridge is connected |
+| [`game_bridge.h`](game_bridge.h) · [`game_bridge.cpp`](game_bridge.cpp) | The **native bridge** into the FiveM client's own scripting engine — resolves the client's `CallNativeHandler` export (Toolhelp module walk, the three published C++ manglings, then an export-table prefix scan), passes arguments and results in the client's one-slot-per-argument context layout behind an SEH guard, resolves vector3 returns against the three candidate ABIs at runtime, self-tests the whole path with three probe natives before reporting `Ready()`, and exposes `WorldToScreen` (the raw game-to-screen projection native, camera-math fallback) |
+| [`esp.h`](esp.h) · [`esp.cpp`](esp.cpp) | ESP data and drawing — walks the player index space each frame for live peds, caches head/foot projections and the 19 named bone positions (dedicated bone-coordinate natives are undocumented, so the skeleton is name-based), draws boxes, skeletons, names, health bars, distances, vehicle tags and the crosshair / FOV overlay on the background draw list |
+| [`aimbot.h`](aimbot.h) · [`aimbot.cpp`](aimbot.cpp) | The aimbot — sticky nearest-in-FOV target from the ESP cache, two selectable steering modes: a per-activation camera servo (a 2° probe measures screen-fraction per degree, then a proportional step toward the bone, smoothed and clamped) or smoothed `SendInput` mouse movement (the scripting API has no documented camera-write or control natives, so both modes use paths natives actually expose) |
+| [`features.h`](features.h) · [`features.cpp`](features.cpp) | Triggerbot (free-aim entity probe + scripted click), godmode and vehicle invincibility (per-frame re-assert), weapon damage multiplier, speed boost, engine power, super jump and seatbelt — each effect restores the stock game value the moment its switch goes off |
 | [`demo.h`](demo.h) · [`demo.cpp`](demo.cpp) | Annotated ImGui widget cheat-sheet (not wired to a tab) |
 | [`default.h`](default.h) · [`default.cpp`](default.cpp) | Landing tab - diagnostics card (sparkline, uptime, action count) and the session activity log with Copy/Clear |
 | [`TextEditor.cpp`](TextEditor.cpp) · [`TextEditor.h`](TextEditor.h) | Vendored ImGui code editor widget |
@@ -109,11 +127,12 @@ field:
 | [`ci/`](ci) | The GitHub Actions build workflow, staged as [`ci/build.yml`](ci/build.yml) + [`ci/enable.bat`](ci/enable.bat) — written and validated, **not yet enabled**. See [`ci/README.md`](ci/README.md) |
 | [`font_awesome.h`](font_awesome.h) · [`font_awesome.cpp`](font_awesome.cpp) | Font Awesome icon macros + compressed TTF blob |
 | [`stb_image.h`](stb_image.h) | PNG decoding for the menu logo (vendored **v2.30**) |
-| [`EBengin.png`](EBengin.png) | Menu logo, loaded from beside the DLL at runtime |
+| [`EBengin.png`](EBengin.png) | Menu logo, loaded from beside the DLL - or from the process working directory - at runtime |
 | [`docs/preview.png`](docs/preview.png) | The preview render shown above, with its caption explaining exactly what is and is not faithful |
 | [`docs/preview_config.png`](docs/preview_config.png) | The same render with the Config tab open, produced by `docs/render_preview.py --config` |
 | [`docs/preview_resources.png`](docs/preview_resources.png) | The same render with the Resources tab open (`--resources`); the Triggers sub-tab is never depicted |
 | [`docs/preview_menus.png`](docs/preview_menus.png) | The same render with the Menus tab open (`--menus`) |
+| [`docs/preview_gameplay.png`](docs/preview_gameplay.png) | The same render with the Gameplay tab open (`--gameplay`): bridge status line (the connected state) and the two scrolling control columns |
 | [`docs/preview_splash.png`](docs/preview_splash.png) | The first-open start card (`--splash`): logo, credit line, two honest hints, Continue |
 | [`docs/preview_hud.png`](docs/preview_hud.png) | The FPS HUD plate over the scene while the overlay is closed (`--hud`) |
 | [`docs/preview_default.png`](docs/preview_default.png) | The landing tab (`--default`): diagnostics sparkline, uptime line, session log with Copy and a confirming Clear |
@@ -184,7 +203,7 @@ flowchart TD
         W2 -- "no" --> W4(["CallWindowProc → game"])
     end
 
-    UN(["DLL_PROCESS_DETACH"]) --> U1["g_unloading = true, wait for an open<br/>modal dialog (capped ~2 s), Sleep 50 ms,<br/>Settings::Save flush"] --> U2["CleanupImGui: backends, context,<br/>render target, logo, restore WndProc"] --> U3["kiero::shutdown"] --> U4["session-ended line<br/>in EBengin.log"]
+    UN(["DLL_PROCESS_DETACH"]) --> U1["g_unloading = true, wait for an open<br/>modal dialog (capped ~2 s), Sleep 50 ms"] --> U2["CleanupImGui: backends, context,<br/>render target, logo, restore WndProc"] --> U3["kiero::shutdown"] --> U4["unload writer thread (no loader lock):<br/>settings flush + session-ended line<br/>in EBengin.log"]
 ```
 
 The two details that are easy to get wrong in a Present hook, and are therefore explicit in the
@@ -193,10 +212,16 @@ store our own `WndProc` as the "original" and build an endless call chain), and 
 latched *before* anything is torn down so the game cannot be inside `hkPresent` while the ImGui
 context disappears under it.
 
+`DllMain` never touches a file: it runs under the loader lock, and a write there can deadlock
+(a filesystem filter driver that wants the loader lock waits for the very thread that holds it).
+The settings flush and the end-of-session trace line therefore run on threads that hold no loader
+lock — the unload writer thread for a clean unload, the window thread (on `WM_CLOSE`) for a
+process exit.
+
 ### Include graph
 
 Rectangles are translation units, rounded boxes are headers, each subgraph is one `.cpp` plus the
-header it owns. **Generated from the actual `#include` lines** — 35 nodes, 81 edges (regenerate with `python docs/gen_include_graph.py`).
+header it owns. **Generated from the actual `#include` lines** — 45 nodes, 108 edges (regenerate with `python docs/gen_include_graph.py`).
 
 ```mermaid
 flowchart LR
@@ -208,162 +233,212 @@ flowchart LR
         n2["activity.cpp"]
         n3(["activity.h"])
     end
+    subgraph sg_aimbot["aimbot"]
+        n4["aimbot.cpp"]
+        n5(["aimbot.h"])
+    end
     subgraph sg_config["config"]
-        n4["config.cpp"]
-        n5(["config.h"])
+        n6["config.cpp"]
+        n7(["config.h"])
     end
     subgraph sg_default["default"]
-        n6["default.cpp"]
-        n7(["default.h"])
+        n8["default.cpp"]
+        n9(["default.h"])
     end
     subgraph sg_demo["demo"]
-        n8["demo.cpp"]
-        n9(["demo.h"])
+        n10["demo.cpp"]
+        n11(["demo.h"])
+    end
+    subgraph sg_esp["esp"]
+        n12["esp.cpp"]
+        n13(["esp.h"])
     end
     subgraph sg_exec["exec"]
-        n10["exec.cpp"]
-        n11(["exec.h"])
+        n14["exec.cpp"]
+        n15(["exec.h"])
+    end
+    subgraph sg_features["features"]
+        n16["features.cpp"]
+        n17(["features.h"])
     end
     subgraph sg_font_awesome["font_awesome"]
-        n12["font_awesome.cpp"]
-        n13(["font_awesome.h"])
+        n18["font_awesome.cpp"]
+        n19(["font_awesome.h"])
+    end
+    subgraph sg_game_bridge["game_bridge"]
+        n20["game_bridge.cpp"]
+        n21(["game_bridge.h"])
+    end
+    subgraph sg_gameplay["gameplay"]
+        n22["gameplay.cpp"]
+        n23(["gameplay.h"])
     end
     subgraph sg_luamenus["luamenus"]
-        n14["luamenus.cpp"]
-        n15(["luamenus.h"])
+        n24["luamenus.cpp"]
+        n25(["luamenus.h"])
     end
     subgraph sg_main["main"]
-        n16["main.cpp"]
+        n26["main.cpp"]
     end
     subgraph sg_menu["menu"]
-        n17["menu.cpp"]
-        n18(["menu.h"])
+        n27["menu.cpp"]
+        n28(["menu.h"])
     end
     subgraph sg_perf["perf"]
-        n19["perf.cpp"]
-        n20(["perf.h"])
+        n29["perf.cpp"]
+        n30(["perf.h"])
     end
     subgraph sg_resources["resources"]
-        n21["resources.cpp"]
-        n22(["resources.h"])
+        n31["resources.cpp"]
+        n32(["resources.h"])
     end
     subgraph sg_settings["settings"]
-        n23["settings.cpp"]
-        n24(["settings.h"])
+        n33["settings.cpp"]
+        n34(["settings.h"])
     end
     subgraph sg_tabs["tabs"]
-        n25["tabs.cpp"]
-        n26(["tabs.h"])
+        n35["tabs.cpp"]
+        n36(["tabs.h"])
     end
     subgraph sg_toasts["toasts"]
-        n27["toasts.cpp"]
-        n28(["toasts.h"])
+        n37["toasts.cpp"]
+        n38(["toasts.h"])
     end
-    n29(["assets.h"])
-    n30(["clipboard.h"])
-    n31(["gui.h"])
-    n32(["includes.h"])
-    n33(["menu_style.h"])
-    n34(["stb_image.h"])
+    n39(["assets.h"])
+    n40(["clipboard.h"])
+    n41(["gui.h"])
+    n42(["includes.h"])
+    n43(["menu_style.h"])
+    n44(["stb_image.h"])
 
     n0 --> n1
     n2 --> n3
-    n4 --> n3
     n4 --> n5
-    n4 --> n11
-    n4 --> n24
+    n4 --> n13
+    n4 --> n21
     n4 --> n28
-    n4 --> n29
-    n4 --> n30
-    n4 --> n33
-    n5 --> n13
-    n5 --> n31
+    n4 --> n34
     n6 --> n3
     n6 --> n7
-    n6 --> n20
-    n6 --> n28
-    n6 --> n30
-    n6 --> n31
+    n6 --> n15
+    n6 --> n34
+    n6 --> n38
+    n6 --> n39
+    n6 --> n40
+    n6 --> n43
+    n7 --> n19
+    n7 --> n41
+    n8 --> n3
     n8 --> n9
-    n10 --> n3
+    n8 --> n30
+    n8 --> n38
+    n8 --> n40
+    n8 --> n41
     n10 --> n11
-    n10 --> n22
-    n10 --> n28
-    n10 --> n31
-    n11 --> n1
-    n11 --> n13
+    n12 --> n13
+    n12 --> n28
+    n12 --> n34
+    n13 --> n21
     n14 --> n3
-    n14 --> n13
     n14 --> n15
-    n14 --> n28
-    n14 --> n31
-    n16 --> n5
-    n16 --> n11
-    n16 --> n13
-    n16 --> n18
-    n16 --> n22
-    n16 --> n24
-    n16 --> n29
-    n16 --> n31
-    n16 --> n32
-    n16 --> n33
+    n14 --> n32
+    n14 --> n38
+    n14 --> n41
+    n15 --> n1
+    n15 --> n19
+    n16 --> n17
+    n16 --> n21
+    n16 --> n28
     n16 --> n34
-    n17 --> n3
-    n17 --> n13
-    n17 --> n18
-    n17 --> n20
-    n17 --> n24
-    n17 --> n26
-    n17 --> n28
-    n17 --> n31
-    n18 --> n24
-    n19 --> n20
-    n21 --> n3
-    n21 --> n22
-    n21 --> n24
-    n21 --> n28
-    n21 --> n29
-    n21 --> n30
-    n21 --> n33
-    n22 --> n1
-    n22 --> n11
+    n20 --> n21
+    n22 --> n3
+    n22 --> n5
     n22 --> n13
-    n22 --> n31
-    n23 --> n3
-    n23 --> n5
-    n23 --> n24
-    n23 --> n28
-    n23 --> n29
-    n25 --> n5
-    n25 --> n7
-    n25 --> n11
-    n25 --> n15
-    n25 --> n18
-    n25 --> n22
-    n25 --> n26
-    n27 --> n24
+    n22 --> n17
+    n22 --> n21
+    n22 --> n23
+    n22 --> n28
+    n22 --> n34
+    n22 --> n41
+    n22 --> n43
+    n24 --> n3
+    n24 --> n19
+    n24 --> n25
+    n24 --> n38
+    n24 --> n41
+    n26 --> n7
+    n26 --> n15
+    n26 --> n19
+    n26 --> n23
+    n26 --> n28
+    n26 --> n32
+    n26 --> n34
+    n26 --> n39
+    n26 --> n41
+    n26 --> n42
+    n26 --> n43
+    n26 --> n44
+    n27 --> n3
+    n27 --> n19
     n27 --> n28
-    n31 --> n13
-    n31 --> n24
-    n31 --> n33
-    n33 --> n24
+    n27 --> n30
+    n27 --> n34
+    n27 --> n36
+    n27 --> n38
+    n27 --> n41
+    n28 --> n34
+    n29 --> n30
+    n31 --> n3
+    n31 --> n32
+    n31 --> n34
+    n31 --> n38
+    n31 --> n39
+    n31 --> n40
+    n31 --> n43
+    n32 --> n1
+    n32 --> n15
+    n32 --> n19
+    n32 --> n41
+    n33 --> n3
+    n33 --> n7
+    n33 --> n34
+    n33 --> n38
+    n33 --> n39
+    n35 --> n7
+    n35 --> n9
+    n35 --> n15
+    n35 --> n23
+    n35 --> n25
+    n35 --> n28
+    n35 --> n32
+    n35 --> n36
+    n37 --> n34
+    n37 --> n38
+    n40 --> n41
+    n41 --> n19
+    n41 --> n34
+    n41 --> n43
+    n43 --> n34
 ```
 
 What the shape of that graph is meant to show:
 
 * **`menu.cpp` has three edges** (`gui.h`, `menu.h`, `tabs.h`). The shell does not know which tabs
   exist; it calls `Tabs::Render()`.
-* **`tabs.cpp` is the only node pointing at all five tabs.** Adding a tab touches `tabs.cpp`, one
+* **`tabs.cpp` is the only node pointing at all six tabs.** Adding a tab touches `tabs.cpp`, one
   `SidebarItems[]` row in `menu.cpp` and one `Menu::TabId` enumerator — not the hook code.
 * **`main.cpp` calls the tabs' one-time setup but renders no tab body.** Its project includes
   are `includes.h`, `menu.h`, `settings.h`, `menu_style.h`, `assets.h`, `exec.h`, `config.h`,
-  `gui.h` and `resources.h` (plus `<fstream>` for the hook trace log): `Executor::Init()` /
-  `Resources::Init()` at startup, `Config::IsCapturing()` in the toggle poll (row 164) and
-  `Gui::ModalActive()` in the DETACH wait (row 201). `config.h` is the only tab header among
+  `gui.h`, `resources.h` and `gameplay.h` (plus `<fstream>` for the hook trace log):
+  `Executor::Init()` / `Resources::Init()` at startup, `Config::IsCapturing()` in the toggle
+  poll (row 164), `Gui::ModalActive()` in the DETACH wait (row 201), and `Gameplay::Tick()` /
+  `Gameplay::IsCapturing()` in the per-frame path and the toggle guard (row 260). `config.h`
+  and `gameplay.h` are the only tab headers among
   them - declarations, not render code; no `tabs.h`, no tab body.
-* Header edges are exactly what the graph above shows — five headers have outgoing project
-  edges: `config.h → {font_awesome.h, gui.h}`, `exec.h → {TextEditor.h, font_awesome.h}`,
-  `gui.h → {font_awesome.h, settings.h, menu_style.h}`, `menu.h → settings.h` and
+* Header edges are exactly what the graph above shows — eight headers have outgoing project
+  edges: `clipboard.h → gui.h`, `config.h → {font_awesome.h, gui.h}`, `esp.h → game_bridge.h`,
+  `exec.h → {TextEditor.h, font_awesome.h}`, `gui.h → {font_awesome.h, menu_style.h, settings.h}`,
+  `menu.h → settings.h`, `menu_style.h → settings.h` and
   `resources.h → {TextEditor.h, exec.h, font_awesome.h, gui.h}`. Every other header has none
   (regenerate after any include change: `python docs/gen_include_graph.py`). Nothing defines
   state in a header any more, which is what used to make a second including `.cpp` a `LNK2005`.
@@ -388,8 +463,9 @@ or from a Developer Command Prompt:
 msbuild "EBengin UI.sln" /t:Rebuild /p:Configuration=Release /p:Platform=x64 /m
 ```
 
-Output: `x64\Release\EBengin UI.dll`. Put `EBengin.png` in the same folder as the DLL, otherwise
-the sidebar falls back to a text logo.
+Output: `x64\Release\EBengin UI.dll`. Put `EBengin.png` in the same folder as the DLL (the
+process working directory is the second place it is looked up), otherwise the sidebar falls
+back to a text logo.
 
 Heads-up: the output is a **DLL**, so Visual Studio's F5 / "Start Debugging" cannot launch
 it.  The tracked `.vcxproj.user` therefore points F5 at the output folder (Explorer, attach
@@ -475,9 +551,10 @@ Until then there is **no CI and no compile proof** — every check on this branc
 * Every menu global is declared `extern` in its header and defined in exactly one `.cpp`, so
   adding a second translation unit cannot produce `LNK2005` duplicates.
 * **Shell and tabs are separate translation units.** `menu.cpp` draws the window and the sidebar and
-  calls `Tabs::Render()`; `tabs.cpp` owns the `switch` and is the only file that includes all five tab
-  headers. `main.cpp` (hooks, device, ImGui lifetime) includes neither `tabs.h` nor a tab body; its
-  one tab-header include is `config.h`, for `Config::IsCapturing()` (row 164). Adding a tab therefore touches
+  calls `Tabs::Render()`; `tabs.cpp` owns the `switch` and is the only file that includes all six tab
+  headers. `main.cpp` (hooks, device, ImGui lifetime) includes neither `tabs.h` nor renders a tab body; its
+  tab-header includes are `config.h`, for `Config::IsCapturing()` (row 164), and `gameplay.h`, for
+  `Gameplay::Tick()` and the capture guard on the toggle key (row 260). Adding a tab therefore touches
   `tabs.cpp`, `menu.cpp` (one `SidebarItems[]` row) and `menu.h` (one `TabId` enumerator) — not the
   hook code.
 * `demo.h` is compiled but wired to no sidebar entry; call `Demo::Render()` from `Tabs::Render()` if
@@ -497,7 +574,8 @@ Until then there is **no CI and no compile proof** — every check on this branc
   log of loads, dumps, copies and stop/run requests — the actions whose only other feedback is a
   message box. All of it is in `settings.cpp` / `activity.cpp`. Hook-level outcomes go to a
   second, separate file: `<DLL folder>\EBengin.log` keeps one timestamped line per inject —
-  attach, the failure that stopped it, or the clean unload — capped at 64 KB (`main.cpp`).
+  attach, the failure that stopped it, or the end of the session (a clean unload, or the host
+  window closing) — capped at 64 KB (`main.cpp`).
 * **The interface gives non-blocking feedback:** success/info paths (loads, dumps, copies,
   run/execute requests, key captures) raise a toast card in the window's bottom-right corner
   instead of a focus-stealing message box; critical errors keep theirs. The window opens with a
@@ -544,7 +622,22 @@ Until then there is **no CI and no compile proof** — every check on this branc
   window's contents scale through `style.FontScaleDpi`; on 96-DPI hosts every factor is the
   identity. What this branch explicitly does *not* do: it has never run against a live FiveM or GTA
   client, and nothing here adapts the inject hook, the graphics-API path or any anti-cheat
-  interaction to a game version.
+  interaction to a game version. The Gameplay tab reaches into game state through the client's
+  own scripting engine (see below), which is exactly as untested against a live session.
+* **Gameplay tab (aimbot, ESP and the rest):** the one part of the menu that touches game state.
+  Every control routes through `game_bridge.cpp`, which finds the FiveM client's own
+  scripting-engine export at runtime and calls documented natives through it - no memory writes,
+  no pattern scanning of game code. Every native hash is verified against the published native
+  list before the build ships it; the vector3 calling convention is resolved against the running
+  client (three candidate ABIs, chosen by a three-probe self-test once a session starts); and the
+  tab draws its status line from that state and disables every control while the bridge is not
+  connected, so a menu that cannot reach the game says so instead of pretending. Effects are
+  re-asserted per frame and restored to stock values when switched off (seatbelt flag, health,
+  proofs, forces). The two aimbot modes use the two paths natives actually expose: a camera servo
+  built from the documented pitch/yaw getters and writers, or smoothed `SendInput` mouse
+  steering - there is no documented control-value setter, and the tab does not invent one. What
+  this cannot promise: none of it has been exercised against a live client from the machine that
+  produced this branch.
 * **Two honest details:** the Resources tab can copy the dump folder path to the clipboard (before,
   that path only ever appeared inside a message box), and switching toast notifications off now
   empties the stack instead of letting a half-faded card reappear when they are switched back on.

@@ -7,6 +7,7 @@
 #include <fstream>         // row 188: the hook trace log
 #include "exec.h"          // Executor::Init()
 #include "config.h"         // Config::IsCapturing() (row 164)
+#include "gameplay.h"       // Gameplay::Tick() + Gameplay::IsCapturing()
 #include "gui.h"            // UI: row 201 - Gui::ModalActive() for the DETACH wait
 #include "resources.h"     // Resources::Init()
 
@@ -76,6 +77,20 @@ static void ReleaseInstanceMutex()
 // UI: row 236 - forward: LogHookLine is defined below the hooks, and both
 // fault paths need it.
 static void LogHookLine(const char* text);
+
+// UI: row 259 - one end-of-session record per session.  Both of the two
+// records are written OUTSIDE DllMain: the process-exit one by the window
+// thread when the host window closes, the clean-unload one by the unload
+// writer thread.  Neither of them runs under the loader lock, where a file
+// write can deadlock.  The first one to arrive wins, so a host that closes
+// its window and is unloaded afterwards still leaves exactly one line.
+static volatile LONG g_sessionEndWritten = 0;
+static void WriteSessionEnd(const char* line)
+{
+	if (InterlockedExchange(&g_sessionEndWritten, 1) != 0)
+		return;
+	LogHookLine(line);
+}
 
 // UI: row 237 - the one degrade path shared by the SEH guard (row 236) and the
 // C++ exception containment below: hand the window proc back so no message can
@@ -188,11 +203,33 @@ static std::string GetModuleDirectory()
 	return std::string(".");
 }
 
-// Build "<dir of this DLL>\<file>", falling back to the bare relative file name
-// so the asset can also just sit in the process working directory.
+// Build "<dir of this DLL>\<file>".  The DLL's own directory is the anchor
+// for everything this build reads and writes: settings.ini, EBengin.log and
+// the Dumps folder are documented as "<DLL folder>\..." and are named that
+// way by the diagnostics line and by the "Open settings folder" button.
 std::string ResolveAssetPath(const char* file)
 {
 	return GetModuleDirectory() + "\\" + file;
+}
+
+// UI: row 258 - the fallback to the process working directory was documented
+// (assets.h, the logo comment below, BUILD.md section 3) but never
+// implemented: ResolveAssetPath() always returned the module-relative path.
+// It is implemented here for the read-only asset it was written for - the
+// logo - and only where it cannot hurt: the module-relative copy wins, the
+// bare relative name is used only when the file is not next to the DLL but
+// IS in the working directory, and a file that is in neither place keeps the
+// module-relative path, so a missing logo still fails the same way (the
+// sidebar prints the text logo instead).
+std::string ResolveAssetPathWithFallback(const char* file)
+{
+	const std::string full = ResolveAssetPath(file);
+	if (GetFileAttributesA(full.c_str()) != INVALID_FILE_ATTRIBUTES)
+		return full;
+	// The bare name is relative to the process working directory.
+	if (GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES)
+		return std::string(file);
+	return full;
 }
 
 
@@ -271,11 +308,34 @@ void InitImGui()
 	// built on InvisibleButton.
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-	// Fall back to the built-in default font instead of asserting when the
-	// Windows font is unavailable (older Windows / stripped font sets).
-	ImFont* mainFont = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\Bahnschrift.ttf", 20.0f);
+	// UI: row 257 - was one hard-coded file with AddFontDefault() as the
+	// only fallback.  Bahnschrift.ttf ships with Windows 10 1709 and
+	// later, but the documented minimum is 1607: on those machines the
+	// face was missing and AddFontDefault() picked ImGui's *bitmap* face
+	// (its own heuristic: FontSizeBase 13 * FontScaleMain 1.0 *
+	// FontScaleDpi 1.0 = 13 < 15).  The whole shell then rendered in a
+	// 13px pixel font while every metric (225px sidebar, 46px buttons,
+	// 20px line height) is built for a 20px face.  Walk the faces every
+	// supported Windows ships and end on ImGui's scalable default at the
+	// same 20px, so the interface scale keeps working there too.
+	ImFont* mainFont = NULL;
+	static const char* kFontFiles[] = {
+		"C:\\Windows\\Fonts\\Bahnschrift.ttf",
+		"C:\\Windows\\Fonts\\segoeui.ttf",
+		"C:\\Windows\\Fonts\\arial.ttf",
+	};
+	for (int i = 0; i < IM_COUNTOF(kFontFiles) && mainFont == NULL; ++i)
+		mainFont = io.Fonts->AddFontFromFileTTF(kFontFiles[i], 20.0f);
 	if (mainFont == NULL)
-		mainFont = io.Fonts->AddFontDefault();
+	{
+		// The embedded vector face is scalable, so the interface scale
+		// magnifies glyphs instead of a bitmap.
+		ImFontConfig defaultCfg;
+		defaultCfg.SizePixels = 20.0f;
+		mainFont = io.Fonts->AddFontDefaultVector(&defaultCfg);
+		if (mainFont == NULL)
+			mainFont = io.Fonts->AddFontDefault();
+	}
 	if (io.Fonts->AddFontFromMemoryCompressedTTF(font_awesome_data, font_awesome_size, 19.0f, &icons_config, icons_ranges) == NULL)
 		io.Fonts->AddFontDefault();
 
@@ -284,9 +344,11 @@ void InitImGui()
 
 	// Ship EBengin.png next to the DLL (or in the working directory).  A missing logo
 	// must not take the whole host process down, so no IM_ASSERT here.
+	// UI: row 258 - the working-directory fallback is real now; see
+	// ResolveAssetPathWithFallback().
 	int LogoWidth = 16;
 	int LogoHeight = 16;
-	LogoLoaded = LoadTextureFromFile(ResolveAssetPath("EBengin.png").c_str(), &logo, &LogoWidth, &LogoHeight);
+	LogoLoaded = LoadTextureFromFile(ResolveAssetPathWithFallback("EBengin.png").c_str(), &logo, &LogoWidth, &LogoHeight);
 
 	// Style is static: apply it once here instead of on every single frame.
 	ApplyStyle();
@@ -371,6 +433,20 @@ static LRESULT WndProcFrame(const HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lP
 	if (g_unloading || g_hookFaulted || !init)
 		return (oWndProc != NULL) ? CallWindowProc(oWndProc, hWnd, uMsg, wParam, lParam)
 								  : DefWindowProc(hWnd, uMsg, wParam, lParam);
+
+	// UI: row 259 - the process-exit trace line used to be written by
+	// DllMain, under the loader lock: a file write there can deadlock (a
+	// filesystem filter driver that wants the loader lock waits for the
+	// very thread that holds it).  The host window being closed is the
+	// last moment where this thread may still touch the disk safely - it
+	// runs on the game's own thread, with no loader lock held, and the
+	// process is about to go away.  WM_CLOSE and not WM_DESTROY: a game
+	// that cancels the quit (or rebuilds its window for a fullscreen
+	// switch) must not close the session in the log.  A process that exits
+	// without ever closing its window leaves no end line, exactly like a
+	// crash does.
+	if (uMsg == WM_CLOSE)
+		WriteSessionEnd("session ended (process exit)");
 
 	if (ImGui_ImplWin32_WndProcHandler(hWnd, uMsg, wParam, lParam))
 		return 0;
@@ -563,7 +639,8 @@ static HRESULT PresentFrame(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
 		|| (toggleVk >= '0' && toggleVk <= '9') || toggleVk == VK_SPACE;
 	// UI: row 164 - while the Config capture is armed, every key press is a
 	// binding candidate; flipping the overlay shut on the toggle key would
-	// swallow the capture mid-press.
+	// swallow the capture mid-press.  The Gameplay tab's key-bind captures
+	// (aim key, boost key) arm the same way and get the same protection.
 	// UI: row 256 - the poll used to short-circuit *before* reading the key,
 	// so a printable toggle key that was suppressed by io.WantTextInput
 	// never had its edge read: GetAsyncKeyState keeps the "pressed since the
@@ -572,10 +649,15 @@ static HRESULT PresentFrame(IDXGISwapChain* pSwapChain, UINT SyncInterval, UINT 
 	// again.  The overlay then closed itself while the user was still
 	// typing.  Read the edge every frame (that drains it) and let only the
 	// allowed case act on it.
-	const bool toggleEdge = toggleVk > 0 && !Config::IsCapturing()
+	const bool toggleEdge = toggleVk > 0 && !Config::IsCapturing() && !Gameplay::IsCapturing()
 		&& (GetAsyncKeyState(toggleVk) & 1) != 0;
 	if (toggleEdge && (!printable || !ImGui::GetIO().WantTextInput))
 		Menu::IsMenuOpen = !Menu::IsMenuOpen;
+
+	// Gameplay features run every frame, open menu or not: the bridge probe,
+	// the entity list, the aimbot/feature native effects and the ESP overlay
+	// (background draw list - over the scene, under the menu windows).
+	Gameplay::Tick();
 
 	if (Menu::IsMenuOpen)
 		Menu::Render();
@@ -726,6 +808,30 @@ static void LogHookLine(const char* text)
 	log << stamp << " " << text << "\n";
 }
 
+
+// UI: row 259 - the unload's two writes, on a thread of their own.  DllMain
+// runs under the loader lock, and a file write there can deadlock: a
+// filesystem filter driver that wants the loader lock would wait for the
+// very thread that holds it.  This thread holds no loader lock, so the
+// write is safe - and DllMain only waits for it (bounded), so the unload
+// itself still completes.
+//
+// UI: row 193 - the trace log (row 188) records the attach and every
+// failure outcome, but never a clean end: a report could not tell an
+// orderly unload from a crash or a task kill.  One line closes the
+// session - present in the log only when DETACH actually ran.
+static DWORD WINAPI UnloadWriter(LPVOID param)
+{
+	// The position save in Menu::Render() is throttled to ~1/s; flush the
+	// final window position / tab / toggle key so the next start restores
+	// exactly where this session ended.
+	Settings::Save();
+	WriteSessionEnd("session ended (clean unload)");
+	if (param != NULL)
+		SetEvent((HANDLE)param);
+	return 0;
+}
+
 DWORD WINAPI MainThread(LPVOID lpReserved)
 {
 	// UI: row 250 - silence C4100 / -Wunused-parameter on lpReserved.
@@ -821,7 +927,12 @@ BOOL WINAPI DllMain(HMODULE hMod, DWORD dwReason, LPVOID lpReserved)
 			if (g_hModule == NULL)
 				g_hModule = hMod;
 			OutputDebugStringA("EBengin: already injected, aborting second instance\n");
-			LogHookLine("hook skipped: instance already active in this process");
+			// UI: row 259 - no file I/O here: this runs under the loader
+			// lock, where a write can deadlock (a filesystem filter driver
+			// that wants the loader lock waits for the very thread that
+			// holds it).  The debugger output says the same thing without
+			// touching the disk, and the live first instance has its own
+			// line in EBengin.log.
 			return FALSE;
 		}
 		g_hModule = hMod;
@@ -854,15 +965,19 @@ BOOL WINAPI DllMain(HMODULE hMod, DWORD dwReason, LPVOID lpReserved)
 		// Windows has already terminated other threads (so depth counters could
 		// wait on dead threads, and d3d11.dll/dxgi.dll/heap locks may be held by
 		// terminated threads).  Skip fence waits, D3D11/ImGui COM releases and
-		// vtable patching during process termination; only flush settings, release
-		// the mutex and log the exit.  Full teardown runs on dynamic unload
-		// (FreeLibrary, lpReserved == nullptr).
+		// vtable patching during process termination; only release the mutex.
+		// Full teardown runs on dynamic unload (FreeLibrary, lpReserved ==
+		// nullptr).
+		// UI: row 259 - and no file I/O either: the process-exit trace line
+		// is written by the window thread when the host window closes (see
+		// WndProcFrame), the settings are kept current by the throttled save
+		// in Menu::Render().  A thread cannot be started during process
+		// termination, so the unload writer thread below is not an option
+		// here - and writing the files under the loader lock could deadlock.
 		if (lpReserved != nullptr)
 		{
-			Settings::Save();
 			ReleaseInstanceMutex();
 			g_ownsSession = 0;
-			LogHookLine("session ended (process exit)");
 			break;
 		}
 		// Wait for MainThread if detach arrived while the attach loop was still running.
@@ -883,20 +998,40 @@ BOOL WINAPI DllMain(HMODULE hMod, DWORD dwReason, LPVOID lpReserved)
 		// indefinitely - past the cap we proceed exactly as before.
 		for (int i = 0; i < 200 && (g_presentDepth > 0 || g_wndprocDepth > 0); ++i)
 			Sleep(10);
-		// The position save in Menu::Render() is throttled to ~1/s; flush the
-		// final window position / tab / toggle key so the next start restores
-		// exactly where this session ended.
-		Settings::Save();
+		// The position save in Menu::Render() is throttled to ~1/s; the
+		// final window position / tab / toggle key are flushed by the
+		// unload writer thread below, so the next start restores exactly
+		// where this session ended.
 		CleanupImGui();
 		kiero::shutdown();
 		ReleaseInstanceMutex();
 		g_ownsSession = 0;
 		g_mainThreadEntered = 0;
-		// UI: row 193 - the trace log (row 188) records the attach and every
-		// failure outcome, but never a clean end: a report could not tell an
-		// orderly unload from a crash or a task kill.  One line closes the
-		// session - present in the log only when DETACH actually ran.
-		LogHookLine("session ended (clean unload)");
+		// UI: row 259 - the settings flush and the trace line do NOT run
+		// here: this is DllMain, so the loader lock is held, and a file
+		// write under it can deadlock (a filesystem filter driver that wants
+		// the loader lock waits for the very thread that holds it).  They
+		// run on the unload writer thread, which holds no loader lock.
+		// DllMain only starts it and waits for it with a bounded timeout,
+		// so a slow disk cannot stall the unload forever.
+		// It runs after CleanupImGui() on purpose: the flush may answer
+		// with a toast, and the ImGui context is gone by then.
+		HANDLE unloadDone = CreateEventA(NULL, TRUE, FALSE, NULL);
+		if (unloadDone != NULL)
+		{
+			HANDLE writer = CreateThread(NULL, 0, UnloadWriter, unloadDone, 0, NULL);
+			if (writer != NULL)
+			{
+				// Three seconds for one ini flush and one appended line is
+				// generous; past it the unload proceeds anyway.
+				WaitForSingleObject(unloadDone, 3000);
+				CloseHandle(writer);
+			}
+			else
+				OutputDebugStringA("EBengin: unload writer thread failed - "
+					"settings and trace not flushed\n");
+			CloseHandle(unloadDone);
+		}
 		break;
 	}
 	return TRUE;
