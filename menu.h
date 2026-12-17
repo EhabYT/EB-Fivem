@@ -22,7 +22,8 @@ namespace Menu
 		TabExecutor  = 1,
 		TabResources = 2,
 		TabMenus     = 3,
-		TabConfig    = 4,
+		TabGameplay  = 4,   // live gameplay features (bridge-gated)
+		TabConfig    = 5,
 	};
 
 	// Both defined in main.cpp.

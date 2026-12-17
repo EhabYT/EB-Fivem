@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Regenerates the EBengin preview images: the menu shell with the Executor
 tab open (docs/preview.png), the Config tab (docs/preview_config.png), the
-Resources tab (docs/preview_resources.png) or the Menus tab
-(docs/preview_menus.png) - plus the first-open start card on its own
-(docs/preview_splash.png, --splash) and the FPS HUD plate over a scene
-stand-in (docs/preview_hud.png, --hud), and the session key card on its
-own (docs/preview_key.png, --key).
+Resources tab (docs/preview_resources.png), the Menus tab
+(docs/preview_menus.png) or the Gameplay tab (docs/preview_gameplay.png) -
+plus the first-open start card on its own (docs/preview_splash.png, --splash)
+and the FPS HUD plate over a scene stand-in (docs/preview_hud.png, --hud),
+and the session key card on its own (docs/preview_key.png, --key).
 
 Self-contained on purpose: it needs only Pillow and the repository itself. The
 sidebar/button glyphs come from the project's *own* embedded Font Awesome font
@@ -36,8 +36,12 @@ invented:
   default.cpp      landing layout: graph height Px(60), the Copy 50x20 /
                    Clear 60x20 pair sharing a line with the heading, log
                    newest first - used by the --default branch only
-  menu.cpp         key card (row 155): 460x232 card, password field 280 wide,
+  menu.cpp       key card (row 155): 460x232 card, password field 280 wide,
                    Unlock 140x30, muted gate hint - used by the --key branch
+  gameplay.cpp   the Gameplay tab: bridge status line (the connected state),
+                   two half-width columns of rows (toggles, key-bind buttons,
+                   combos, sliders, colour chips) that scroll past the pane -
+                   used by the --gameplay branch only
 
 Two things CANNOT be faithful and are substituted, exactly as the README caption
 says: Bahnschrift.ttf is a Windows-only font (a horizontally condensed DejaVu
@@ -49,6 +53,7 @@ Usage:  python docs/render_preview.py             -> docs/preview.png          (
         python docs/render_preview.py --config    -> docs/preview_config.png   (Config tab)
         python docs/render_preview.py --resources -> docs/preview_resources.png
         python docs/render_preview.py --menus     -> docs/preview_menus.png
+        python docs/render_preview.py --gameplay  -> docs/preview_gameplay.png
         python docs/render_preview.py --default   -> docs/preview_default.png  (landing tab)
         python docs/render_preview.py --splash    -> docs/preview_splash.png
         python docs/render_preview.py --hud       -> docs/preview_hud.png
@@ -75,6 +80,8 @@ elif "--resources" in sys.argv[1:]:
     TAB = "resources"
 elif "--menus" in sys.argv[1:]:
     TAB = "menus"
+elif "--gameplay" in sys.argv[1:]:
+    TAB = "gameplay"
 elif "--splash" in sys.argv[1:]:
     TAB = "splash"
 elif "--hud" in sys.argv[1:]:
@@ -89,6 +96,7 @@ OUT = os.path.join(REPO, "docs", {"executor": "preview.png",
                                   "config": "preview_config.png",
                                   "resources": "preview_resources.png",
                                   "menus": "preview_menus.png",
+                                  "gameplay": "preview_gameplay.png",
                                   "splash": "preview_splash.png",
                                   "hud": "preview_hud.png",
                                   "default": "preview_default.png",
@@ -548,7 +556,7 @@ R(SX0, CY0, SX1 + 1, CY1, C_RAIL)          # nav rail: sidebar cell, TableSetBgC
 R(0, 0, W, TITLE_H, C_TITLE_BG)
 TITLE = {"default": "EBengin", "executor": "EBengin - Executor",
          "resources": "EBengin - Resources", "menus": "EBengin - Menus",
-         "config": "EBengin - Config"}[TAB]
+         "gameplay": "EBengin - Gameplay", "config": "EBengin - Config"}[TAB]
 T(WIN_PAD, (TITLE_H - FONT_SIZE) / 2, TITLE, C_TEXT)
 # close button cross at the right end of the title bar (ImGui p_open glyph;
 # drawn as two strokes - the renderer font has no multiplication sign)
@@ -572,8 +580,9 @@ logo = logo.resize((int(76*S), int(87*S)), Image.LANCZOS)
 img.alpha_composite(logo, (int((SX0+74.5)*S), int((CY0+9)*S)))
 
 SIDEBAR = [("\uf121", " Executor"), ("\uf019", " Resources"),
-           ("\uf02d", " Menus"),    ("\uf085", " Config")]
-ACTIVE = {"executor": 0, "resources": 1, "menus": 2, "config": 3,
+           ("\uf02d", " Menus"),    ("\uf140", " Gameplay"),
+           ("\uf085", " Config")]
+ACTIVE = {"executor": 0, "resources": 1, "menus": 2, "gameplay": 3, "config": 4,
           "default": -1}[TAB]   # the landing tab has no sidebar row
 
 sep_y = 170
@@ -1088,6 +1097,219 @@ elif TAB == "menus":
         assert cy <= CY1 + 0.5, "menu pane overflows: %.1f > %.1f" % (cy, CY1)
 
 
+elif TAB == "gameplay":
+    # ------------------------------------------------------------------
+    # content column: Gameplay::Render()
+    #   status line   the bridge state line.  This frame models the CONNECTED
+    #                 case with the screen-projection backend named in it; a
+    #                 bridge that resolved the raw game-to-screen projection
+    #                 reads "(projection: raw)" instead, and when the bridge
+    #                 is not connected the line turns grey ("Native bridge not
+    #                 available."), the hint changes and every row below is
+    #                 drawn through ImGui::BeginDisabled (colours dimmed).
+    #   two children  BeginChild half width each: Aimbot + ESP on the left,
+    #                 Combat / Vehicle & Movement / Overlay on the right.
+    #                 Every column overflows the pane and scrolls - the
+    #                 frame shows the top of each column with a scrollbar.
+    #   rows          ToggleInt = Gui::Toggle track+label, KeyBindRow = text
+    #                 label + button carrying the key name, ComboRow = text
+    #                 label + combo frame, SliderRow = text label + slider
+    #                 frame with the value string centred, ColorRow = text
+    #                 label + color chip.
+    # ------------------------------------------------------------------
+    TEXT_LH = FONT_SIZE
+    C_DIS = RGBA(64, 109, 154)                       # ImGuiCol_TextDisabled
+    C_MUTED = RGBA(125, 175, 225)                    # ColMuted token, row 147
+    C_OK = RGBA(120, 220, 130)                       # gameplay.cpp bridge green
+
+    T(CX0, CY0 + (LINE_H - FONT_SIZE) / 2, "Gameplay", C_TEXT)
+    T(CX0 + 0.7, CY0 + (LINE_H - FONT_SIZE) / 2, "Gameplay", C_TEXT)  # row 151 faux bold
+    y = CY0 + LINE_ADV
+    R(CX0, y, CX1, y + 1, C_BORDER)                  # Gui::Seperator under the title
+    y += 1 + ITEM_SPACING_Y
+
+    status = "Native bridge connected (screen projection: game)."
+    hint2 = "Controls below drive live game state while a session is running."
+    T(CX0, y, status, C_OK)
+    y += TEXT_LH + ITEM_SPACING_Y
+    T(CX0, y, hint2, C_DIS)
+    y += TEXT_LH + ITEM_SPACING_Y
+
+    # children: box borders, content inset by the child WindowPadding (8, 4)
+    colw = (CX1 - CX0 - 12) / 2.0                    # gameplay.cpp Px(12) basis
+    lh_box = (CX0, y, CX0 + colw, CY1)
+    rh_box = (CX0 + colw + ITEM_SPACING_X, y, CX1, CY1)
+
+    def child_box(box):
+        d.rectangle([box[0]*S, box[1]*S, box[2]*S-1, box[3]*S-1],
+                    outline=C_BORDER, width=S)       # BeginChild border
+
+    def gsep(x0, x1, sy):
+        R(x0, sy, x1, sy + 1, C_BORDER)              # Gui::SectionTitle separator
+        return sy + 1 + ITEM_SPACING_Y
+
+    def gheading(x, hy, s):
+        T(x, hy, s, C_TEXT)                          # Gui::SectionTitle title
+        return hy + TEXT_LH + ITEM_SPACING_Y
+
+    def gtoggle(x, ty, label, on):
+        """Gui::Toggle: 40x20 track, knob radius 7, label after the track."""
+        trk_w, trk_h, t = 40.0, 20.0, (1.0 if on else 0.0)
+        col = tuple(int(round(C_FRAME_BG[i] + (C_PRIMARY[i] - C_FRAME_BG[i]) * t))
+                    for i in range(3)) + (255,)
+        ty0 = ty + (LINE_H - trk_h) / 2
+        d.rounded_rectangle([x*S, ty0*S, (x+trk_w)*S-1, (ty0+trk_h)*S-1],
+                            radius=(trk_h/2)*S, fill=col)
+        kr = trk_h / 2 - 3
+        kx = x + trk_h / 2 + (trk_w - trk_h) * t
+        d.ellipse([(kx-kr)*S, (ty0+trk_h/2-kr)*S, (kx+kr)*S-1, (ty0+trk_h/2+kr)*S-1],
+                  fill=C_TEXT)
+        T(x + trk_w + ITEM_SPACING_X, ty + (LINE_H - FONT_SIZE) / 2, label, C_TEXT)
+        return ty + LINE_H + ITEM_SPACING_Y
+
+    FH = FONT_SIZE + FRAME_PAD_Y * 2                 # frame rows: combo/slider/key
+
+    def _frame(x0, x1, fy, h):
+        R(x0, fy, x1, fy + h, C_FRAME_BG)
+        d.rectangle([x0*S, fy*S, x1*S-1, (fy+h)*S-1], outline=C_BORDER, width=S)
+
+    def gcombo(x0, x1, sy, label, value):
+        """ComboRow: text label left, combo frame filling the rest."""
+        T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
+        fx = x0 + TW(label) + ITEM_SPACING_X
+        _frame(fx, x1, sy, FH)
+        T(fx + FRAME_PAD_X, sy + (FH - FONT_SIZE) / 2, value, C_TEXT)
+        aw, ax, ay = 9, x1 - FRAME_PAD_X - 9, sy + FH / 2
+        d.polygon([(ax*S, (ay-3)*S), ((ax+aw)*S, (ay-3)*S), ((ax+aw/2)*S, (ay+3)*S)],
+                  fill=C_TEXT)
+        return sy + FH + ITEM_SPACING_Y
+
+    def gslider(x0, x1, sy, label, value, t):
+        """SliderRow: text label left, slider frame right, value centred."""
+        T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
+        fx = x0 + TW(label) + ITEM_SPACING_X
+        _frame(fx, x1, sy, FH)
+        grab = 12.0
+        gx = fx + grab / 2 + t * ((x1 - fx) - grab)
+        d.rounded_rectangle([(gx-grab/2)*S, sy*S, (gx+grab/2)*S-1, (sy+FH)*S-1],
+                            radius=6*S, fill=C_ACCENT)   # GrabRounding 6
+        T(fx + ((x1 - fx) - TW(value)) / 2, sy + (FH - FONT_SIZE) / 2, value, C_TEXT)
+        return sy + FH + ITEM_SPACING_Y
+
+    def gkeyrow(x0, x1, sy, label, keytext):
+        """KeyBindRow: text label left, button carrying the key name."""
+        T(x0, sy + (30 - FONT_SIZE) / 2, label, C_TEXT)
+        fx = x0 + TW(label) + ITEM_SPACING_X
+        R(fx, sy, x1, sy + 30, C_BUTTON)
+        T(fx + FRAME_PAD_X, sy + (30 - FONT_SIZE) / 2, keytext, C_TEXT)
+        return sy + 30 + ITEM_SPACING_Y
+
+    def gcolor(x0, x1, sy, label, rgb):
+        """ColorRow: text label left, ColorEdit3 chip at the row end."""
+        T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
+        cw = FH * 1.8
+        cx = x1 - cw
+        d.rectangle([cx*S, sy*S, x1*S-1, (sy+FH)*S-1], outline=C_BORDER, width=S)
+        R(cx + 1, sy + 1, x1 - 1, sy + FH - 1, rgb + (255,))
+        return sy + FH + ITEM_SPACING_Y
+
+    def scrollbar(box, top, content_h):
+        """Child scrollbar at the inner right edge; the column sits at scroll 0."""
+        bx0, by0, bx1, by1 = box
+        inner_h = by1 - (by0 + 4)
+        R(bx1 - 8 - 14, by0 + 4, bx1 - 8, by1 - 4, (16, 31, 52))   # ScrollbarBg
+        if content_h > inner_h:
+            th = max(24.0, inner_h * inner_h / content_h)
+            R(bx1 - 8 - 14, by0 + 4, bx1 - 8, by0 + 4 + th, C_SCROLL)  # ScrollbarGrab
+
+    for box in (lh_box, rh_box):
+        child_box(box)
+    # content region: child WindowPadding left, and padding + scrollbar room
+    # on the right (ImGui shrinks a scrolling child's content region)
+    lx0, lx1 = lh_box[0] + WIN_PAD, lh_box[2] - WIN_PAD - 16
+    rx0, rx1 = rh_box[0] + WIN_PAD, rh_box[2] - WIN_PAD - 16
+    clip_bot = CY1 - WIN_PAD
+
+    # --- left column: Aimbot + ESP (gameplay.cpp order) -----------------
+    ly = y + 4
+    ly = gheading(lx0, ly, "Aimbot")
+    ly = gsep(lx0, lx1, ly)
+    ly = gtoggle(lx0, ly, "Enabled", True)
+    ly = gkeyrow(lx0, lx1, ly, "Activation key", "RButton")
+    ly = gcombo(lx0, lx1, ly, "Steering", "Camera write")
+    ly = gcombo(lx0, lx1, ly, "Target bone", "Head")
+    ly = gslider(lx0, lx1, ly, "Aim FOV", "12% of screen", (12 - 1) / 49.0)
+    ly = gslider(lx0, lx1, ly, "Smoothing", "6", (6 - 1) / 19.0)
+    ly = gslider(lx0, lx1, ly, "Max distance", "300 m", (300 - 25) / 1975.0)
+    ly = gtoggle(lx0, ly, "Visible only", True)
+    ly += ITEM_SPACING_Y
+    ly = gheading(lx0, ly, "ESP")
+    ly = gsep(lx0, lx1, ly)
+    ly = gtoggle(lx0, ly, "Enabled", True)
+    ly = gtoggle(lx0, ly, "Boxes", True)
+    ly = gtoggle(lx0, ly, "Skeletons", True)
+    ly = gtoggle(lx0, ly, "Names", True)
+    ly = gtoggle(lx0, ly, "Health bars", True)
+    ly = gtoggle(lx0, ly, "Distances", True)
+    ly = gtoggle(lx0, ly, "Vehicle tags", True)
+    ly = gslider(lx0, lx1, ly, "Max distance", "300 m", (300 - 25) / 1975.0)
+    ly = gslider(lx0, lx1, ly, "Opacity", "100%", 1.0)
+    ly = gcolor(lx0, lx1, ly, "Visible colour", (120, 220, 130))
+    ly = gcolor(lx0, lx1, ly, "Hidden colour", (230, 90, 90))
+
+    # --- right column: Combat / Vehicle & Movement / Overlay ------------
+    ry = y + 4
+    ry = gheading(rx0, ry, "Combat")
+    ry = gsep(rx0, rx1, ry)
+    ry = gtoggle(rx0, ry, "Triggerbot", True)
+    ry = gtoggle(rx0, ry, "Triggerbot: visible only", True)
+    ry = gslider(rx0, rx1, ry, "Triggerbot: shot delay", "120 ms", 120 / 2000.0)
+    ry = gtoggle(rx0, ry, "Godmode", False)
+    ry = gtoggle(rx0, ry, "Vehicle invincibility", False)
+    ry = gslider(rx0, rx1, ry, "Weapon damage", "100%", 0.0)
+    ry += ITEM_SPACING_Y
+    ry = gheading(rx0, ry, "Vehicle & Movement")
+    ry = gsep(rx0, rx1, ry)
+    ry = gkeyrow(rx0, rx1, ry, "Speed boost key", "Off")
+    ry = gslider(rx0, rx1, ry, "Boost speed", "120 km/h", (120 - 20) / 380.0)
+    ry = gslider(rx0, rx1, ry, "Engine power", "0%", 0.0)
+    ry = gtoggle(rx0, ry, "Super jump", False)
+    ry = gtoggle(rx0, ry, "Seatbelt", False)
+    ry += ITEM_SPACING_Y
+    ry = gheading(rx0, ry, "Overlay")
+    ry = gsep(rx0, rx1, ry)
+    ry = gtoggle(rx0, ry, "Crosshair", False)
+    ry = gcombo(rx0, rx1, ry, "Crosshair style", "Dot")
+    ry = gslider(rx0, rx1, ry, "Crosshair size", "6 px", (6 - 2) / 22.0)
+    ry = gtoggle(rx0, ry, "Aim FOV circle", True)
+
+    # BeginChild clips its content at the pane edge; the rows run past it on
+    # both columns, which is what the scrollbars below stand for.
+    R(lh_box[0] + 1, clip_bot, lh_box[2] - 1, CY1 - 1, C_WINDOW_BG)
+    R(rh_box[0] + 1, clip_bot, rh_box[2] - 1, CY1 - 1, C_WINDOW_BG)
+    scrollbar(lh_box, y, ly - y)
+    scrollbar(rh_box, y, ry - y)
+
+    # rows run past the pane on both sides - the columns scroll.  What has
+    # to fit is the row LABELS next to their widgets at half-column width.
+    assert ly > clip_bot, "left column should overflow (it scrolls in-game)"
+    assert ry > clip_bot, "right column should overflow (it scrolls in-game)"
+    for s in (status, hint2):
+        assert TW(s) <= CX1 - CX0, "status line clipped: " + s
+    for s in ("Aimbot", "ESP", "Combat", "Vehicle & Movement", "Overlay",
+              "Enabled", "Activation key", "Steering", "Target bone", "Aim FOV",
+              "Smoothing", "Max distance", "Visible only", "Boxes", "Skeletons",
+              "Names", "Health bars", "Distances", "Vehicle tags", "Opacity",
+              "Visible colour", "Hidden colour"):
+        assert TW(s) + ITEM_SPACING_X + 40 <= lx1 - lx0, "left row clipped: " + s
+    for s in ("Triggerbot", "Triggerbot: visible only", "Triggerbot: shot delay",
+              "Godmode", "Vehicle invincibility", "Weapon damage",
+              "Speed boost key", "Boost speed", "Engine power", "Super jump",
+              "Seatbelt", "Crosshair", "Crosshair style", "Crosshair size",
+              "Aim FOV circle"):
+        assert TW(s) + ITEM_SPACING_X + 40 <= rx1 - rx0, "right row clipped: " + s
+
+
 # toast stack (toasts.cpp): one card, 10px off the window's bottom-right corner.
 # Card metrics straight from the source: 320px max width, 3px kind bar, 8px inner
 # padding, text wrapped at maxW - barW - inner*3, height = text height + 2*inner.
@@ -1180,10 +1402,11 @@ if TAB == "config":
     # right after that flip.
     # row 202: the warn bar joined the project's ramp red (255,107,107).
     draw_toast("Safe Mode is not implemented; the switch has no effect.", RGBA(255, 107, 107))
-elif TAB in ("resources", "menus", "default"):
+elif TAB in ("resources", "menus", "gameplay", "default"):
     # No toast here: the frame shows the tab right after opening it, and a card
     # anchored 10px off the bottom-right would cover content these views exist
-    # to show (the dump button block, row 86 / the Run stubs).
+    # to show (the dump button block, row 86 / the Run stubs / the gameplay
+    # rows).
     pass
 else:
     draw_toast("Dump saved to Dumps", C_ACCENT)      # Success card

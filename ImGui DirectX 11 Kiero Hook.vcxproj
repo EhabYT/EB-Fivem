@@ -212,6 +212,11 @@
     <ClCompile Include="kiero\minhook\src\trampoline.c" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="resources.cpp" />
+    <ClCompile Include="game_bridge.cpp" />
+    <ClCompile Include="esp.cpp" />
+    <ClCompile Include="aimbot.cpp" />
+    <ClCompile Include="features.cpp" />
+    <ClCompile Include="gameplay.cpp" />
     <ClCompile Include="TextEditor.cpp">
       <!-- Vendored ImGuiColorTextEdit.  Its int-vs-size_t comparisons are
            upstream style and flood a /W3 build with C4018/C4267 without
@@ -237,6 +242,11 @@
     <ClInclude Include="config.h" />
     <ClInclude Include="activity.h" />
     <ClInclude Include="settings.h" />
+    <ClInclude Include="game_bridge.h" />
+    <ClInclude Include="esp.h" />
+    <ClInclude Include="aimbot.h" />
+    <ClInclude Include="features.h" />
+    <ClInclude Include="gameplay.h" />
     <ClInclude Include="toasts.h" />
     <ClInclude Include="perf.h" />
     <ClInclude Include="demo.h" />

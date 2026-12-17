@@ -1,15 +1,77 @@
 # Changelog
 
 All entries are work on this repository's session branches, newest first:
-PR #1's `arena/57915bfa-eb-fivem` (merged into `main` as `8d8ea8e`), then the
-current `arena/c5d3e349-eb-fivem`.
-Scope note: everything here is interface, tooling or documentation level. The
-payloads this menu's names suggest (script execution, resource stopping, menu
-launching, kernel access, ESP, aimbot) are deliberately **not** implemented and
-say so in the UI - see README and PR #1.
+PR #1's `arena/57915bfa-eb-fivem` (merged into `main` as `8d8ea8e`), the
+session branches merged through PR #7, then the current
+`arena/7f70b0bf-eb-fivem`.
+Scope note: entries up to row 259 are interface, tooling or documentation
+level. The payloads this menu's names suggest (script execution, resource
+stopping, menu launching, kernel access) are deliberately **not** implemented
+and say so in the UI - see README and PR #1. Row 260 changes that for two of
+them: aimbot and ESP - with triggerbot, godmode, vehicle and movement features
+beside them - are now real, routed through the FiveM client's own scripting
+engine by the native bridge in `game_bridge.cpp`, presented in a sixth
+**Gameplay** tab that says exactly what is connected and greys out when it is
+not. The remaining payloads still say no in the UI.
 
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
+
+## A real gameplay layer: the native bridge, aimbot, ESP and the Gameplay tab (row 260)
+- `game_bridge.h` / `game_bridge.cpp` - the first code in this repository that reaches game
+  state at all. The bridge finds the FiveM client's own scripting engine at runtime (Toolhelp
+  module walk, the three published C++ manglings of `fx::ScriptEngine::CallNativeHandler`,
+  then an export-table prefix scan and the named host modules) and calls documented natives
+  through it in the engine's own one-slot-per-argument context layout, behind an SEH guard -
+  no memory writes, no pattern scanning of game code. Every native is embedded by its
+  documented 64-bit hash with its name in the source, verified against the published native
+  list. Vector3 returns are resolved against the running client (packed-float ABI vs. the two
+  scrVector-pointer ABIs, chosen by a three-probe self-test once `PLAYER_PED_ID` reports a
+  session; the engine's `SetVectorResults` runs inside the call). The module exposes
+  `WorldToScreen` (the raw game-to-screen projection native with a camera-math fallback) and
+  `Ready()`, the gate the whole tab hangs on; resolution retries for 120 s and then reports
+  `Missing` honestly instead of looping forever.
+- `esp.h` / `esp.cpp` - live-ped enumeration over the player index space (0..255, the
+  documented id resolution), head/foot projection, and a 19-bone skeleton whose positions are
+  resolved by bone *name* (`GET_ENTITY_BONE_INDEX_BY_NAME`) and
+  `GET_WORLD_POSITION_OF_ENTITY_BONE` - the ragereturn-era bone-coordinate natives are not in
+  the documented set, so the build does not call them. Boxes, skeletons, names, health bars,
+  distances, vehicle tags, crosshair and the aimbot FOV circle are drawn on the background
+  draw list; `Esp::List()` is the shared per-frame cache the aimbot reads.
+- `aimbot.h` / `aimbot.cpp` - a sticky nearest-in-FOV target, then one of the two steering
+  modes the user selects in the tab: a camera servo (a 2° activation probe measures
+  screen-fraction per degree of camera rotation, then a proportional, smoothed, clamped step
+  toward the target bone through the documented gameplay-camera pitch/yaw getters and
+  writers) or smoothed `SendInput` mouse steering. There is no documented control-value
+  setter native, and the build does not invent one - the two modes are the two paths natives
+  actually expose. The window must be foreground before either mode writes anything.
+- `features.h` / `features.cpp` - triggerbot (free-aim entity probe + scripted click with a
+  configurable delay and an optional line-of-sight gate), godmode and vehicle invincibility
+  (per-frame re-assert of health and proof flags), weapon damage multiplier, speed boost
+  (held key), engine power, super jump and seatbelt (the seatbelt config flag plus
+  `SET_PED_CAN_BE_KNOCKED_OFF_VEHICLE`). Every effect re-asserts per frame and restores the
+  stock game value the moment its switch goes off.
+- `gameplay.h` / `gameplay.cpp` and the integration (`menu.h`/`menu.cpp` sidebar + `TabId`,
+  `tabs.cpp`, `main.cpp`, `settings.h`/`settings.cpp`, the project files): a sixth
+  **Gameplay** tab between Menus and Config - bridge status line on top, two scrolling
+  half-columns of toggle / key-bind / combo / slider / colour rows (Aimbot + ESP left,
+  Combat / Vehicle & Movement / Overlay right), key capture that accepts mouse buttons,
+  persisted under `[gameplay]` with clamped loads and immediate saves. The tab is honest
+  about its state: while the bridge is not connected the status line says so and every row
+  is disabled. `main.cpp` runs `Gameplay::Tick()` every frame and refuses the toggle-key
+  edge while a key capture is running.
+- Verification on the only toolchain this branch has: every translation unit - the ten new
+  ones and every touched one - cross-compiles clean with clang targeting
+  `x86_64-windows-gnu` (`zig c++` in MSVC-compatible mode, real SEH for
+  `game_bridge.cpp`'s `__try/__except`); `docs/api_sweep.py` is clean against the vendored
+  1.93.0; the include graph was regenerated (45 nodes, 108 edges); all nine preview renders
+  were regenerated with the new sidebar row, and a fifth shell render (`--gameplay`) was
+  added with asserts pinning every row label to the half-column width the layout really
+  has. The one defect this work introduced and the cross-compile caught immediately:
+  `GameplayPrefs` was first nested inside `Settings::Prefs` while the tab addresses it as
+  `Settings::GameplayPrefs` - moved to namespace scope before anything else landed. What
+  none of this has seen is a live FiveM client; the README's honesty sections say that in
+  as many words.
 
 ## A named HUD-corner row, an owned clipboard and a loader-lock-free DllMain (row 259)
 - `config.cpp` (Config tab, Interface block): the HUD-corner combo was stretched to the full
