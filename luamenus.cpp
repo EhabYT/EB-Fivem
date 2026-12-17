@@ -67,7 +67,11 @@ namespace Menus
 			if (selected < 0 || selected >= (int)items.size())
 				selected = 0;
 
-			const std::string label = std::string("Run ") + items[selected];
+			// UI: row 257 - "Run <name>" changes with the selection, and the
+			// label is the widget id: the id changed with every selection, so
+			// the keyboard focus was dropped.  "###" keeps the id stable and
+			// stays out of the drawn text.
+			const std::string label = std::string("Run ") + items[selected] + "###run_menu";
 			if (Gui::PrimaryButton(label.c_str(),
 				ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(33.0f))))
 			{

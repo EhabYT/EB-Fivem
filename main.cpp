@@ -271,11 +271,34 @@ void InitImGui()
 	// built on InvisibleButton.
 	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-	// Fall back to the built-in default font instead of asserting when the
-	// Windows font is unavailable (older Windows / stripped font sets).
-	ImFont* mainFont = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\Bahnschrift.ttf", 20.0f);
+	// UI: row 257 - was one hard-coded file with AddFontDefault() as the
+	// only fallback.  Bahnschrift.ttf ships with Windows 10 1709 and
+	// later, but the documented minimum is 1607: on those machines the
+	// face was missing and AddFontDefault() picked ImGui's *bitmap* face
+	// (its own heuristic: FontSizeBase 13 * FontScaleMain 1.0 *
+	// FontScaleDpi 1.0 = 13 < 15).  The whole shell then rendered in a
+	// 13px pixel font while every metric (225px sidebar, 46px buttons,
+	// 20px line height) is built for a 20px face.  Walk the faces every
+	// supported Windows ships and end on ImGui's scalable default at the
+	// same 20px, so the interface scale keeps working there too.
+	ImFont* mainFont = NULL;
+	static const char* kFontFiles[] = {
+		"C:\\Windows\\Fonts\\Bahnschrift.ttf",
+		"C:\\Windows\\Fonts\\segoeui.ttf",
+		"C:\\Windows\\Fonts\\arial.ttf",
+	};
+	for (int i = 0; i < IM_COUNTOF(kFontFiles) && mainFont == NULL; ++i)
+		mainFont = io.Fonts->AddFontFromFileTTF(kFontFiles[i], 20.0f);
 	if (mainFont == NULL)
-		mainFont = io.Fonts->AddFontDefault();
+	{
+		// The embedded vector face is scalable, so the interface scale
+		// magnifies glyphs instead of a bitmap.
+		ImFontConfig defaultCfg;
+		defaultCfg.SizePixels = 20.0f;
+		mainFont = io.Fonts->AddFontDefaultVector(&defaultCfg);
+		if (mainFont == NULL)
+			mainFont = io.Fonts->AddFontDefault();
+	}
 	if (io.Fonts->AddFontFromMemoryCompressedTTF(font_awesome_data, font_awesome_size, 19.0f, &icons_config, icons_ranges) == NULL)
 		io.Fonts->AddFontDefault();
 

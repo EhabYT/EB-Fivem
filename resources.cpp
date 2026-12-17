@@ -430,7 +430,12 @@ namespace Resources
 				return;
 			}
 
-			const std::string stopLabel = std::string("Stop ") + resources[selectedResource];
+			// UI: row 257 - "Stop <name>" changes with the selection, and the
+			// label is the widget id: the id changed with every selection, so
+			// the keyboard focus was dropped.  "###" keeps the id stable and
+			// stays out of the drawn text.
+			const std::string stopLabel = std::string("Stop ")
+				+ resources[selectedResource] + "###stop_resource";
 			if (ImGui::Button(stopLabel.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(33.0f))))
 			{
 				// UI: row 229 - the _cfx_internal special case refused with an error

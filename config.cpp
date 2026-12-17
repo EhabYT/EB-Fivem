@@ -172,9 +172,15 @@ namespace Config
 		// was clipped at the edge - so while g_capturing, the button never actually
 		// told the user that ESC cancels, the one thing they need to know then.
 		// Shortened to fit; the full sentence moved into the tooltip.
-		const std::string label = g_capturing
+		// UI: row 257 - the label changes with the state ("Toggle key: ..." vs
+		// "press any key..."), and the label is the widget id: every change
+		// gave the button a new id, so the keyboard focus and the hover state
+		// were dropped.  "###" keeps the id and hides the suffix from the
+		// drawn text (ImGui hashes the part behind the marker).
+		const std::string label = (g_capturing
 			? std::string("press any key... (ESC)")
-			: std::string("Toggle key:  ") + Settings::KeyName(Settings::Current.ToggleKey);
+			: std::string("Toggle key:  ") + Settings::KeyName(Settings::Current.ToggleKey))
+			+ "###toggle_key_capture";
 		if (ImGui::Button(label.c_str(),
 			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f))))
 			g_capturing = !g_capturing;

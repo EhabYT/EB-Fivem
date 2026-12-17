@@ -11,6 +11,28 @@ say so in the UI - see README and PR #1.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Font fallback, UTF-16 loads, button text and stable widget ids (row 257)
+- `main.cpp` (font loading): the shell font is no longer a single hard-coded file. Bahnschrift
+  ships with Windows 10 1709, the documented minimum is 1607 - and `AddFontDefault()` then picked
+  ImGui's *bitmap* 13px face (its heuristic: `FontSizeBase` 13 * `FontScaleMain` 1.0 *
+  `FontScaleDpi` 1.0 = 13 < 15), so the whole shell rendered tiny against 20px metrics. The
+  chain is now Bahnschrift -> Segoe UI -> Arial, and the last resort is ImGui's scalable
+  embedded face at 20px, so the interface scale keeps working everywhere.
+- `exec.cpp` (`ReadFileText`): a UTF-16 file with a BOM (PowerShell 5.1 redirection, Notepad
+  "UTF-16 LE") used to reach the editor as raw code units - every second byte a NUL - and the
+  next Save wrote that mojibake back over the script. The BOM is now detected, the text is
+  transcoded to UTF-8 on the way in, and the conversion is named in the activity log and the
+  toast ("converted from UTF-16"). The UTF-8 BOM strip and the plain UTF-8 path are unchanged.
+- `gui.h` (`PrimaryButton`): the label is measured with the `##id` part hidden but was drawn in
+  full - with an id suffix the button drew the suffix and was centred wrong. Both now use
+  `ImGui::FindRenderedTextEnd`, so measure and draw are the same string.
+- `config.cpp`, `luamenus.cpp`, `resources.cpp`: the three buttons whose label follows live
+  state (key capture, `Run <name>`, `Stop <name>`) get a stable id via the `###` marker
+  (`###toggle_key_capture`, `###run_menu`, `###stop_resource`). The label is the widget id, so
+  every label change used to give the button a new id and drop the keyboard focus and the hover
+  state.
+- All eight preview scenes remain byte-identical.
+
 ## Recent-popup state, shared filter buffer, session counter & toast lifetime (row 256)
 - `exec.cpp` (Recent popup): bound the entry by value instead of by reference into
   `Settings::Current.Recent` - the vector the same loop mutates (the right-click branch erases the
