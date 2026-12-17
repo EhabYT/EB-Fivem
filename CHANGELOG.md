@@ -11,6 +11,42 @@ say so in the UI - see README and PR #1.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## A named HUD-corner row, an owned clipboard and a loader-lock-free DllMain (row 259)
+- `config.cpp` (Config tab, Interface block): the HUD-corner combo was stretched to the full
+  Config-pane width while keeping the visible label `Corner`. ImGui 1.93 renders a combo's
+  label *after* its frame, so the label was pushed past the pane's clip rect and never drawn -
+  the row was a full-width control with no name. The pane now draws the label itself
+  (`AlignTextToFramePadding` + `TextUnformatted` + `SameLine`) and gives the frame the rest of
+  the row; the combo keeps a stable id (`###ui_hud_corner`), and the label gives up its width
+  (`HUD`) when the pane is too narrow for the label *and* the widest value (`Bottom right`).
+  The row stays one line high - the pane has no vertical budget to spare. Measured against the
+  vendored ImGui with a headless geometry probe: label x 242..301, frame x 309..458 (the pane's
+  clip edge), the widest value fits exactly, the row height is unchanged at 36px.
+- `clipboard.h` (the shared writer behind "Copy diagnostics", the session-log copy, the
+  dump-path copy and the trigger copy): the clipboard was opened with a NULL owner and the
+  result of `EmptyClipboard()` was ignored. With a NULL owner `EmptyClipboard()` sets the
+  clipboard owner to NULL as well, and `SetClipboardData()` fails without an owner - the copy
+  published nothing while the UI reported success. The clipboard is now opened with a real
+  owner (the host window, with a hidden message-only window as the fallback), `EmptyClipboard()`
+  is checked and aborts the copy when it fails, `CF_UNICODETEXT` is published first, and a copy
+  counts as copied only when that format is on the clipboard - the old `okA || okW` answer
+  reported a half-finished copy as a success.
+- `main.cpp` (the DLL lifecycle): `DllMain` performed file-backed work under the loader lock -
+  the rejected duplicate attach called `LogHookLine()`, the process-exit DETACH called
+  `Settings::Save()` and `LogHookLine()`, the dynamic unload did the same. A file write under
+  the loader lock can deadlock (a filesystem filter driver that wants the loader lock waits for
+  the very thread that holds it). `DllMain` now writes no file at all: the duplicate attach
+  reports through the debugger output, the process-exit line is written by the window thread
+  when the host window closes (`WM_CLOSE`), and the clean-unload line and the settings flush run
+  on an unload writer thread that `DllMain` starts and waits for (bounded, 3s). One end line per
+  session, whichever arrives first.
+- `docs/render_preview.py` mirrors the runtime again: the corner row's assert now uses the real
+  numbers (the arrow button reserves `GetFrameHeight()`, not the 12px the old assert assumed),
+  and the row is documented as "the pane draws the label itself".
+- `README.md` (the DETACH flow) and `BUILD.md` (sections 3 and 9, fix table row 259) describe
+  the new lifecycle; the include graph was regenerated for the new `clipboard.h` -> `gui.h` edge.
+- All eight preview scenes remain byte-identical.
+
 ## Trigger rows that keep their button, and the working-directory asset fallback (row 258)
 - `resources.cpp` (Resources tab, Triggers sub-tab): the "Copy" button used to sit right behind
   the trigger text (`SameLine`). The trigger strings are longer than the list - five of the

@@ -253,11 +253,43 @@ namespace Config
 		// UI: row 148 - where the plate sits while the overlay is closed; game
 		// HUDs often own the top-left corner.  Grey with the HUD itself.
 		ImGui::BeginDisabled(!Settings::Current.Hud);
+		// UI: row 259 - ImGui 1.93 draws a combo's label AFTER its frame
+		// (BeginCombo renders the frame first, the visible label at
+		// bb.Max.x + ItemInnerSpacing.x).  The frame used to be stretched to
+		// the full pane width, so the label landed outside the pane's clip
+		// rect and vanished: the row had a control with no name at all.
+		//
+		// The label is drawn here instead - on the left, like the other rows
+		// of this pane - and the frame takes what is left of the row.  That
+		// keeps the row one line high (the pane has no vertical budget to
+		// spare) and puts the whole row inside the pane.
+		//
+		// The widest entry ("Bottom right") has to fit INSIDE the frame as
+		// well.  With the production font (Bahnschrift, DIN-narrow) it does,
+		// with room to spare; with a wide fallback font (Segoe UI on a host
+		// without Bahnschrift) the label gives up its width first, because
+		// the value is what this row is for and the tooltip carries the full
+		// sentence.
+		const char* cornerLabel = "Corner";
+		const float cornerLabelW = ImGui::CalcTextSize(cornerLabel).x;
+		const float widestValue = ImGui::CalcTextSize("Bottom right").x;
+		const float frameNeed = ImGui::GetFrameHeight()
+			+ ImGui::GetStyle().FramePadding.x + widestValue;
+		if (cornerLabelW + ImGui::GetStyle().ItemSpacing.x + frameNeed
+			> ImGui::GetContentRegionAvail().x)
+		{
+			cornerLabel = "HUD";
+		}
+		// AlignTextToFramePadding + SameLine put the label and the frame on
+		// one line, with the label centred against the frame's height.
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(cornerLabel);
+		ImGui::SameLine();
 		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x);
-		// "Corner" not "Plate corner": at 20px font the longer label plus the
-		// widest value ("Bottom right") overflow the third-of-column pane;
-		// the tooltip carries the full sentence.
-		if (ImGui::Combo("Corner##ui_hud_corner", &Settings::Current.HudCorner,
+		// "###" keeps the id stable while the visible label (the one drawn
+		// to the left) may change between "Corner" and "HUD"; there is no
+		// text before the marker, so ImGui adds no label of its own.
+		if (ImGui::Combo("###ui_hud_corner", &Settings::Current.HudCorner,
 			"Top left\0Top right\0Bottom left\0Bottom right\0"))
 			Settings::Save();
 		if (ImGui::IsItemHovered())

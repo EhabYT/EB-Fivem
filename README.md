@@ -184,7 +184,7 @@ flowchart TD
         W2 -- "no" --> W4(["CallWindowProc → game"])
     end
 
-    UN(["DLL_PROCESS_DETACH"]) --> U1["g_unloading = true, wait for an open<br/>modal dialog (capped ~2 s), Sleep 50 ms,<br/>Settings::Save flush"] --> U2["CleanupImGui: backends, context,<br/>render target, logo, restore WndProc"] --> U3["kiero::shutdown"] --> U4["session-ended line<br/>in EBengin.log"]
+    UN(["DLL_PROCESS_DETACH"]) --> U1["g_unloading = true, wait for an open<br/>modal dialog (capped ~2 s), Sleep 50 ms"] --> U2["CleanupImGui: backends, context,<br/>render target, logo, restore WndProc"] --> U3["kiero::shutdown"] --> U4["unload writer thread (no loader lock):<br/>settings flush + session-ended line<br/>in EBengin.log"]
 ```
 
 The two details that are easy to get wrong in a Present hook, and are therefore explicit in the
@@ -193,10 +193,16 @@ store our own `WndProc` as the "original" and build an endless call chain), and 
 latched *before* anything is torn down so the game cannot be inside `hkPresent` while the ImGui
 context disappears under it.
 
+`DllMain` never touches a file: it runs under the loader lock, and a write there can deadlock
+(a filesystem filter driver that wants the loader lock waits for the very thread that holds it).
+The settings flush and the end-of-session trace line therefore run on threads that hold no loader
+lock — the unload writer thread for a clean unload, the window thread (on `WM_CLOSE`) for a
+process exit.
+
 ### Include graph
 
 Rectangles are translation units, rounded boxes are headers, each subgraph is one `.cpp` plus the
-header it owns. **Generated from the actual `#include` lines** — 35 nodes, 81 edges (regenerate with `python docs/gen_include_graph.py`).
+header it owns. **Generated from the actual `#include` lines** — 35 nodes, 82 edges (regenerate with `python docs/gen_include_graph.py`).
 
 ```mermaid
 flowchart LR
@@ -343,6 +349,7 @@ flowchart LR
     n25 --> n26
     n27 --> n24
     n27 --> n28
+    n30 --> n31
     n31 --> n13
     n31 --> n24
     n31 --> n33
@@ -498,7 +505,8 @@ Until then there is **no CI and no compile proof** — every check on this branc
   log of loads, dumps, copies and stop/run requests — the actions whose only other feedback is a
   message box. All of it is in `settings.cpp` / `activity.cpp`. Hook-level outcomes go to a
   second, separate file: `<DLL folder>\EBengin.log` keeps one timestamped line per inject —
-  attach, the failure that stopped it, or the clean unload — capped at 64 KB (`main.cpp`).
+  attach, the failure that stopped it, or the end of the session (a clean unload, or the host
+  window closing) — capped at 64 KB (`main.cpp`).
 * **The interface gives non-blocking feedback:** success/info paths (loads, dumps, copies,
   run/execute requests, key captures) raise a toast card in the window's bottom-right corner
   instead of a focus-stealing message box; critical errors keep theirs. The window opens with a

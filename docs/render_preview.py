@@ -29,8 +29,10 @@ invented:
                  bar, toast stack anchored 10px off the window's bottom-right
   TextEditor.cpp GetDarkPalette(), mLeftMargin (10), mLineSpacing (1.0)
   config.cpp       pane split (avail.x / 3), the two inert switch sections and
-                   the Interface prefs, the About block lines and both of its
-                   buttons - used by the --config branch only
+                   the Interface prefs (including the HUD-corner combo row,
+                   whose label the pane draws itself - row 259), the About
+                   block lines and both of its buttons - used by the
+                   --config branch only
   default.cpp      landing layout: graph height Px(60), the Copy 50x20 /
                    Clear 60x20 pair sharing a line with the heading, log
                    newest first - used by the --default branch only
@@ -806,8 +808,14 @@ elif TAB == "config":
     ly = toggle(lx0, ly, "Animations", True)
     ly = toggle(lx0, ly, "Toast notifications", True)
     ly = toggle(lx0, ly, "FPS HUD", True)          # Settings::Current.Hud
-    # UI: row 148 - plate corner combo, greyed only with the HUD itself;
-    # ImGui draws the label left of the frame on one row
+    # UI: row 148 - plate corner combo, greyed only with the HUD itself.
+    # UI: row 259 - the Config pane draws the "Corner" label ITSELF and gives
+    # the frame the rest of the row: ImGui 1.93 renders a combo's label
+    # AFTER its frame (BeginCombo), so a full-width frame pushed the label
+    # past the pane's clip rect and the row lost its name.  The runtime
+    # measures the label and the widest value first and gives the label up
+    # ("HUD") when the pane is too narrow for both; at the drawn metrics
+    # "Corner" fits, which is what the assert below checks.
     fh_c = FONT_SIZE + FRAME_PAD_Y * 2
     T(lx0, ly + (fh_c-FONT_SIZE)/2, "Corner", C_TEXT)
     cbx = lx0 + TW("Corner") + ITEM_SPACING_X
@@ -876,8 +884,14 @@ elif TAB == "config":
         assert TW(lab) + 2 * FRAME_PAD_X <= pane_w, "button label clipped: " + lab
     for lab in ("Reset interface settings", "Interface scale 100%"):
         assert TW(lab) <= pane_w, "label clipped: " + lab
+    # The row is label + gap + frame, and inside the frame ImGui reserves
+    # the arrow button (GetFrameHeight() wide) plus the frame padding for
+    # the value.  The old assert used a 12px arrow, which is not what the
+    # runtime reserves - the whole point of row 259 is that the row has to
+    # fit with the REAL numbers.
     assert (TW("Corner") + ITEM_SPACING_X + TW("Bottom right")
-            + 2 * FRAME_PAD_X + 12 <= pane_w), "corner combo row clipped"
+            + FRAME_PAD_X + (FONT_SIZE + FRAME_PAD_Y * 2) <= pane_w),\
+        "corner combo row clipped"
     for s in ("Server related stuff", "Connects to no server; reads no server IP.",
               "The Dumps folder is its server artifact:", "Open dumps folder",
               "About", "EBengin", "Remade : by EB", "Fully updated since 2026", "Interface: ImGui 1.93.0 (ocornut)",
