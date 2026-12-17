@@ -109,7 +109,7 @@ field:
 | [`ci/`](ci) | The GitHub Actions build workflow, staged as [`ci/build.yml`](ci/build.yml) + [`ci/enable.bat`](ci/enable.bat) — written and validated, **not yet enabled**. See [`ci/README.md`](ci/README.md) |
 | [`font_awesome.h`](font_awesome.h) · [`font_awesome.cpp`](font_awesome.cpp) | Font Awesome icon macros + compressed TTF blob |
 | [`stb_image.h`](stb_image.h) | PNG decoding for the menu logo (vendored **v2.30**) |
-| [`EBengin.png`](EBengin.png) | Menu logo, loaded from beside the DLL at runtime |
+| [`EBengin.png`](EBengin.png) | Menu logo, loaded from beside the DLL - or from the process working directory - at runtime |
 | [`docs/preview.png`](docs/preview.png) | The preview render shown above, with its caption explaining exactly what is and is not faithful |
 | [`docs/preview_config.png`](docs/preview_config.png) | The same render with the Config tab open, produced by `docs/render_preview.py --config` |
 | [`docs/preview_resources.png`](docs/preview_resources.png) | The same render with the Resources tab open (`--resources`); the Triggers sub-tab is never depicted |
@@ -388,8 +388,9 @@ or from a Developer Command Prompt:
 msbuild "EBengin UI.sln" /t:Rebuild /p:Configuration=Release /p:Platform=x64 /m
 ```
 
-Output: `x64\Release\EBengin UI.dll`. Put `EBengin.png` in the same folder as the DLL, otherwise
-the sidebar falls back to a text logo.
+Output: `x64\Release\EBengin UI.dll`. Put `EBengin.png` in the same folder as the DLL (the
+process working directory is the second place it is looked up), otherwise the sidebar falls
+back to a text logo.
 
 Heads-up: the output is a **DLL**, so Visual Studio's F5 / "Start Debugging" cannot launch
 it.  The tracked `.vcxproj.user` therefore points F5 at the output folder (Explorer, attach

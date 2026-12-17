@@ -188,11 +188,33 @@ static std::string GetModuleDirectory()
 	return std::string(".");
 }
 
-// Build "<dir of this DLL>\<file>", falling back to the bare relative file name
-// so the asset can also just sit in the process working directory.
+// Build "<dir of this DLL>\<file>".  The DLL's own directory is the anchor
+// for everything this build reads and writes: settings.ini, EBengin.log and
+// the Dumps folder are documented as "<DLL folder>\..." and are named that
+// way by the diagnostics line and by the "Open settings folder" button.
 std::string ResolveAssetPath(const char* file)
 {
 	return GetModuleDirectory() + "\\" + file;
+}
+
+// UI: row 258 - the fallback to the process working directory was documented
+// (assets.h, the logo comment below, BUILD.md section 3) but never
+// implemented: ResolveAssetPath() always returned the module-relative path.
+// It is implemented here for the read-only asset it was written for - the
+// logo - and only where it cannot hurt: the module-relative copy wins, the
+// bare relative name is used only when the file is not next to the DLL but
+// IS in the working directory, and a file that is in neither place keeps the
+// module-relative path, so a missing logo still fails the same way (the
+// sidebar prints the text logo instead).
+std::string ResolveAssetPathWithFallback(const char* file)
+{
+	const std::string full = ResolveAssetPath(file);
+	if (GetFileAttributesA(full.c_str()) != INVALID_FILE_ATTRIBUTES)
+		return full;
+	// The bare name is relative to the process working directory.
+	if (GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES)
+		return std::string(file);
+	return full;
 }
 
 
@@ -307,9 +329,11 @@ void InitImGui()
 
 	// Ship EBengin.png next to the DLL (or in the working directory).  A missing logo
 	// must not take the whole host process down, so no IM_ASSERT here.
+	// UI: row 258 - the working-directory fallback is real now; see
+	// ResolveAssetPathWithFallback().
 	int LogoWidth = 16;
 	int LogoHeight = 16;
-	LogoLoaded = LoadTextureFromFile(ResolveAssetPath("EBengin.png").c_str(), &logo, &LogoWidth, &LogoHeight);
+	LogoLoaded = LoadTextureFromFile(ResolveAssetPathWithFallback("EBengin.png").c_str(), &logo, &LogoWidth, &LogoHeight);
 
 	// Style is static: apply it once here instead of on every single frame.
 	ApplyStyle();

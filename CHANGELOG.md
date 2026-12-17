@@ -11,6 +11,30 @@ say so in the UI - see README and PR #1.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Trigger rows that keep their button, and the working-directory asset fallback (row 258)
+- `resources.cpp` (Resources tab, Triggers sub-tab): the "Copy" button used to sit right behind
+  the trigger text (`SameLine`). The trigger strings are longer than the list - five of the
+  eighteen push the button out of the list box (the longest needs ~750px of text where the
+  row has ~560px), and a plain child window has no horizontal scrollbar (that needs
+  `ImGuiWindowFlags_HorizontalScrollbar`), so the row's only action was clipped away and could
+  not be reached. Every row is a two-column table now, the same pattern the shell uses for its
+  sidebar/content split: the text takes the stretch column and wraps inside it, the button
+  keeps a fixed 55px column at the right edge. The rows keep the 4px gap the `ItemSpacing`
+  gave them (`CellPadding.y = 2`).
+- `main.cpp` / `assets.h` (asset resolution): `ResolveAssetPath()` promised a fallback to the
+  process working directory - in `assets.h`, in the comment above the function, in the logo
+  comment and in BUILD.md section 3 - but always returned `<DLL dir>\<file>`. It stays
+  module-relative (that is where the README, the diagnostics line and the "Open settings
+  folder" button say `settings.ini`, `EBengin.log` and the `Dumps` folder live), and a new
+  `ResolveAssetPathWithFallback()` implements the documented fallback for the read-only logo:
+  the module-relative copy wins, the bare relative name is used only when the file is not next
+  to the DLL but is in the working directory, and a file that is in neither place keeps the
+  module-relative path - so a missing logo still falls back to the text logo.
+- `BUILD.md` section 3 and `README.md` now say exactly which asset is looked up where; the
+  preview renderer gained a layout check for the trigger rows (the sub-tab itself is still
+  never rendered).
+- All eight preview scenes remain byte-identical.
+
 ## Font fallback, UTF-16 loads, button text and stable widget ids (row 257)
 - `main.cpp` (font loading): the shell font is no longer a single hard-coded file. Bahnschrift
   ships with Windows 10 1709, the documented minimum is 1607 - and `AddFontDefault()` then picked

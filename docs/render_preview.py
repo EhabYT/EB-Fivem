@@ -999,6 +999,20 @@ elif TAB == "resources":
     assert 1 + ITEM_SPACING_Y + 33 + ITEM_SPACING_Y + ITEM_SPACING_Y + 26 + ITEM_SPACING_Y == SAVE_BLOCK
     assert y <= CY1 + 0.5, "Resources column overflows: %.1f > %.1f" % (y, CY1)
 
+    # UI: row 258 - the Triggers sub-tab is deliberately never rendered, but
+    # its row layout is what the fix was about, so the numbers are checked
+    # here.  The "Copy" button keeps a fixed column at the right edge of the
+    # list and the trigger text wraps in the stretch column in front of it;
+    # before the fix the button sat behind the text (SameLine) and left the
+    # list for the longer triggers - a plain child has no horizontal
+    # scrollbar, so the row's only action was unreachable.
+    COPY_W, COPY_GAP = 55.0, 8.0                    # resources.cpp
+    LIST_INNER = (CX1 - CX0) - 2 * FRAME_PAD_X - 14  # list box padding + scrollbar
+    TEXT_COL = LIST_INNER - COPY_W - COPY_GAP
+    assert COPY_W + COPY_GAP + 200.0 <= LIST_INNER, \
+        "the Copy column does not fit the trigger list"
+    assert TEXT_COL > 0.0, "no room left for the trigger text"
+
 
 elif TAB == "menus":
     # ------------------------------------------------------------------

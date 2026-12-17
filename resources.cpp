@@ -346,40 +346,69 @@ namespace Resources
 			ImGui::PushStyleColor(ImGuiCol_FrameBg, IM_COL32(20, 38, 63, 255));
 			if (ImGui::BeginListBox("##Triggers", listSize))
 			{
+				// UI: row 258 - the trigger strings are longer than the list: the
+				// Copy button used to sit right behind the text (SameLine), so for
+				// the longer ones it left the list box - and a plain child window
+				// has no horizontal scrollbar, so the row's only action was clipped
+				// away and could not be reached (the longest trigger needs ~750px
+				// of text where the row has ~560px).  A two-column table, the same
+				// pattern the shell uses for its sidebar/content split: the text
+				// takes the stretch column and wraps inside it, the button keeps a
+				// fixed column at the right edge, where it stays visible.
+				const float copyW = Settings::Px(55.0f);
+				const float copyGap = Settings::Px(8.0f);
+				// CellPadding.y = 2 gives the rows the same 4px gap the
+				// ItemSpacing gave the old one-text-per-line rows.
+				ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(0.0f, 2.0f));
 				for (int i = 0; i < (int)Triggers.size(); ++i)
 				{
 					ImGui::PushID(i);
-					ImGui::Text("%s", Triggers[i]);   // was ImGui::Text(Triggers[i])
-					ImGui::SameLine();
-					if (ImGui::Button("Copy", ImVec2(Settings::Px(55.0f), Settings::Px(30.0f))))
+					if (ImGui::BeginTable("##trigger_row", 2, ImGuiTableFlags_SizingFixedFit))
 					{
-						// All buttons in this list shared one ImGui ID ("Copy"), so
-						// hover/click state leaked between rows.  PushID fixes that.
-						//
-						// The old `if (Triggers.at(i) == NULL)` guard was unreachable:
-						// at() returns a reference and the vector never holds NULL.
-						if (Triggers[i] != NULL && Triggers[i][0] != '\0')
+						ImGui::TableSetupColumn("##trigger", ImGuiTableColumnFlags_WidthStretch);
+						ImGui::TableSetupColumn("##copy", ImGuiTableColumnFlags_WidthFixed, copyW + copyGap);
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						// Wrapped, so the whole trigger stays readable even when it
+						// does not fit on one line.  Was ImGui::Text(Triggers[i]) -
+						// the trigger was the printf format string.
+						ImGui::TextWrapped("%s", Triggers[i]);
+						ImGui::TableNextColumn();
+						// The gap between the wrapped text and the button: the table's
+						// own cell padding is 0 (theme), so it is placed by hand.
+						ImGui::SetCursorPosX(ImGui::GetCursorPosX() + copyGap);
+						if (ImGui::Button("Copy", ImVec2(copyW, Settings::Px(30.0f))))
 						{
-							if (!CopyTextToClipboard(Triggers[i]))
+							// All buttons in this list shared one ImGui ID ("Copy"), so
+							// hover/click state leaked between rows.  PushID fixes that.
+							//
+							// The old `if (Triggers.at(i) == NULL)` guard was unreachable:
+							// at() returns a reference and the vector never holds NULL.
+							if (Triggers[i] != NULL && Triggers[i][0] != '\0')
 							{
-								Gui::ModalBoxA( "The clipboard is busy - nothing was copied.",
-									"EBengin", MB_OK | MB_ICONERROR);
-								Activity::Push("Copy failed: clipboard busy");
+								if (!CopyTextToClipboard(Triggers[i]))
+								{
+									Gui::ModalBoxA( "The clipboard is busy - nothing was copied.",
+										"EBengin", MB_OK | MB_ICONERROR);
+									Activity::Push("Copy failed: clipboard busy");
+								}
+								else
+								{
+									// Triggers is a vector<const char*>: the elements have no .size()
+									// member (C2228).  strlen() is what was meant.
+									Activity::Push(std::string("Copied trigger to clipboard (")
+										+ std::to_string(strlen(Triggers[i])) + " chars).");
+									Toasts::Push(Toasts::Success, "Trigger copied to clipboard.");
+								}
 							}
 							else
-							{
-								// Triggers is a vector<const char*>: the elements have no .size()
-								// member (C2228).  strlen() is what was meant.
-								Activity::Push(std::string("Copied trigger to clipboard (")
-									+ std::to_string(strlen(Triggers[i])) + " chars).");
-								Toasts::Push(Toasts::Success, "Trigger copied to clipboard.");
-							}
+								Gui::ModalBoxA( "Nothing to copy.", "EBengin", MB_OK | MB_ICONERROR);
 						}
-						else
-							Gui::ModalBoxA( "Nothing to copy.", "EBengin", MB_OK | MB_ICONERROR);
+						ImGui::EndTable();
 					}
 					ImGui::PopID();
 				}
+				ImGui::PopStyleVar();
 				ImGui::EndListBox();
 			}
 			ImGui::PopStyleColor();
