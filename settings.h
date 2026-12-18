@@ -2,6 +2,7 @@
 
 #include <string>   // std::string in IniPath() below
 #include <vector>
+#include <map>      // std::map in Prefs: the Menus tab run-request counts
 
 // Persisted interface preferences, stored as <DLL folder>\settings.ini.
 // Nothing in here touches the game: it only remembers where the window sat,
@@ -73,6 +74,13 @@ namespace Settings
 		int  ScalePercent   = 100;    // interface scale 70..200 (%), applied as style.FontScaleMain
 		std::vector<std::string> Recent;  // last used editor files, newest first, cap 5
 		std::string ResourceName;         // UI: row 154 - persisted dump-target resource
+
+		// Menus tab run-request counts ([menus] in settings.ini), keyed by the
+		// compiled menu name ("Lynx_10.0=3").  Name keys cannot drift when the
+		// lists change: a new entry simply starts at no key (== 0), a removed
+		// one leaves a harmless leftover.  The counts are what orders the two
+		// lists - most requested first, ties keep the compiled order (row 261).
+		std::map<std::string, int> MenuRuns;
 
 		// Gameplay tab preferences; declared at namespace scope (above) so the
 		// feature code can name the type as Settings::GameplayPrefs.

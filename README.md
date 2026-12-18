@@ -54,7 +54,14 @@ Everything is vendored in-tree — no submodules, no package manager, no externa
 > with their selected rows visible — BUILD.md row 88 fixed a highlight that
 > used to be the exact colour of the list background — and the honest "Run"
 > stubs. The names are the repository's own lists; launching them remains
-> unimplemented and says so.
+> unimplemented and says so. Since row 261 the lists are ordered by the
+> user's own run requests — most requested first, ties keep the compiled
+> order — and every row carries its request count. The numbers in this
+> render are illustrative runtime values in the landing-tab sense: what the
+> renderer guarantees is the ordering rule, the count column and the layout,
+> not the counts. The selection sticks to its name while the rows move —
+> HoaX_2.0 is shown third in Free, still selected, with the Run button
+> following it.
 
 ![EBengin menu preview - Gameplay tab](docs/preview_gameplay.png)
 
@@ -105,7 +112,7 @@ field:
 | [`tabs.h`](tabs.h) · [`tabs.cpp`](tabs.cpp) | **Tab routing**: the only place that knows which tabs exist |
 | [`menu_style.h`](menu_style.h) | `ApplyStyle()` — colours, rounding, frame/cell padding (applied once) |
 | [`gui.h`](gui.h) | Small helpers (`Gui::Seperator`, cursor setters, toggles, primary buttons) |
-| [`settings.h`](settings.h) · [`settings.cpp`](settings.cpp) | Persisted interface prefs (`[ui]`, `[menu]`, `[window]`), host DPI scale, `ScaleFactor()`/`Px()`, save-failure flag, first-start notice |
+| [`settings.h`](settings.h) · [`settings.cpp`](settings.cpp) | Persisted interface prefs (`[ui]`, `[menu]`, `[window]`, `[recent]`, `[gameplay]`, `[menus]` run-request counts), host DPI scale, `ScaleFactor()`/`Px()`, save-failure flag, first-start notice |
 | [`toasts.h`](toasts.h) · [`toasts.cpp`](toasts.cpp) | Non-blocking feedback stack: four-second lifetime, click dismisses, capped, drawn above the tab content |
 | [`activity.h`](activity.h) · [`activity.cpp`](activity.cpp) | Timestamped in-memory session log (newest first, 32 kept, total counted) - the trace behind the landing tab |
 | [`perf.h`](perf.h) · [`perf.cpp`](perf.cpp) | Frame-time ring and menu-open uptime (Sample() ticks only while the overlay renders - the landing card labels it "Menu open"): the sidebar FPS line and the landing sparkline |
@@ -113,7 +120,7 @@ field:
 | [`exec.h`](exec.h) · [`exec.cpp`](exec.cpp) | Executor tab — Lua editor with toolbar (undo/redo/copy/paste/clear/save/revert, whitespace toggle), status line (cursor, lines, last file, modified mark), honest Execute stub, Load/Save dialogs with confirmations and shortcuts, Recent-files popup (five last used paths from settings.ini), right-click menu, empty-state hint, resource combo |
 | [`resources.h`](resources.h) · [`resources.cpp`](resources.cpp) | Resources tab — file browser, trigger list, resource stopper, dumps |
 | [`config.h`](config.h) · [`config.cpp`](config.cpp) | Config tab — interface preferences (toggle key, animations, toasts, FPS HUD, scale, reset) plus the inert Safe Mode / ScriptHook Bypass placeholders - greyed headings, switches labelled `Enabled (no effect)`, inert tooltips - and the About block: brand, credit, `Fully updated since 2026` status line, ImGui version, build configuration, host scale, not-writable warning, Copy diagnostics, Open settings folder |
-| [`luamenus.h`](luamenus.h) · [`luamenus.cpp`](luamenus.cpp) | Menus tab — free / premium menu lists |
+| [`luamenus.h`](luamenus.h) · [`luamenus.cpp`](luamenus.cpp) | Menus tab — free / premium name lists ordered by the user's own run requests (most requested first, ties keep the compiled order; counts persisted under `[menus]` in settings.ini, shown on every row) with the honest "Run" stubs |
 | [`gameplay.h`](gameplay.h) · [`gameplay.cpp`](gameplay.cpp) | **Gameplay tab** — the one tab that drives live game state: the bridge status line, then two scrolling half-columns of toggle / key-bind / combo / slider / colour rows (Aimbot + ESP, Combat, Vehicle & Movement, Overlay), every control persisted under `[gameplay]`, each row greyed out until the native bridge is connected |
 | [`game_bridge.h`](game_bridge.h) · [`game_bridge.cpp`](game_bridge.cpp) | The **native bridge** into the FiveM client's own scripting engine — resolves the client's `CallNativeHandler` export (Toolhelp module walk, the three published C++ manglings, then an export-table prefix scan), passes arguments and results in the client's one-slot-per-argument context layout behind an SEH guard, resolves vector3 returns against the three candidate ABIs at runtime, self-tests the whole path with three probe natives before reporting `Ready()`, and exposes `WorldToScreen` (the raw game-to-screen projection native, camera-math fallback) |
 | [`esp.h`](esp.h) · [`esp.cpp`](esp.cpp) | ESP data and drawing — walks the player index space each frame for live peds, caches head/foot projections and the 19 named bone positions (dedicated bone-coordinate natives are undocumented, so the skeleton is name-based), draws boxes, skeletons, names, health bars, distances, vehicle tags and the crosshair / FOV overlay on the background draw list |
@@ -221,7 +228,7 @@ process exit.
 ### Include graph
 
 Rectangles are translation units, rounded boxes are headers, each subgraph is one `.cpp` plus the
-header it owns. **Generated from the actual `#include` lines** — 45 nodes, 108 edges (regenerate with `python docs/gen_include_graph.py`).
+header it owns. **Generated from the actual `#include` lines** — 45 nodes, 109 edges (regenerate with `python docs/gen_include_graph.py`).
 
 ```mermaid
 flowchart LR
@@ -364,6 +371,7 @@ flowchart LR
     n24 --> n3
     n24 --> n19
     n24 --> n25
+    n24 --> n34
     n24 --> n38
     n24 --> n41
     n26 --> n7
