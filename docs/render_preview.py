@@ -1042,6 +1042,12 @@ elif TAB == "menus":
     # content column: Menus::Render() - two list panes around an unbordered
     # 1px splitter (invisible by design), stock-FrameBg list boxes, and the
     # honest "Run <name>" stubs.  The names are the repository's own lists.
+    # Row 261: the lists are ordered by the user's run requests - most
+    # requested first, equal counts keep the compiled order - and every row
+    # shows its count.  The counts below are illustrative runtime values in
+    # the landing-tab sense: the renderer guarantees the order rule, the
+    # count column and the layout, not the numbers.  The selection sticks to
+    # its name (HoaX_2.0 / Lux), so the highlight sits where the row moved.
     # ------------------------------------------------------------------
     row = FONT_SIZE + ITEM_SPACING_Y
     C_HEADER = RGBA(42, 74, 123)                    # ImGuiCol_Header since row 88
@@ -1050,21 +1056,29 @@ elif TAB == "menus":
     y = CY0 + LINE_ADV
     R(CX0, y, CX1, y + 1, C_BORDER)
     y += 1 + ITEM_SPACING_Y
-    # UI: row 232 - the tab's provenance line, muted brand token (row 147)
-    T(CX0, y + (LINE_H - FONT_SIZE) / 2,
-      "Compiled-in name list - nothing here is bundled or launched.",
+    # UI: row 232 - the tab's provenance line, muted brand token (row 147);
+    # row 261 adds the ordering rule as a second muted line.  These are
+    # plain ImGui::Text lines: they advance by the TEXT height (20+4), not by
+    # the frame height - with LINE_ADV here the second line pushed the panes
+    # past the window while the runtime still fits.
+    T(CX0, y, "Compiled-in name list - nothing here is bundled or launched.",
       C_MUTED_BRAND)
-    y += LINE_ADV
-    y += LINE_ADV                                   # ImGui::NewLine()
+    y += FONT_SIZE + ITEM_SPACING_Y
+    T(CX0, y, "Ordered by your run requests - most requested first (counts in settings.ini).",
+      C_MUTED_BRAND)
+    y += FONT_SIZE + ITEM_SPACING_Y
+    y += FONT_SIZE + ITEM_SPACING_Y                  # ImGui::NewLine()
 
     half = (CX1 - CX0) / 2.0
     PANES = [(CX0, CX0 + half - 2.0, "\uf015", " Free Menus ",
-              ["HoaX_2.0", "Lynx_8.1", "Lynx_10.0", "InSec_1.0", "SkidMenu_1.0",
-               "TiagoMenu_3.0", "TiagoMenu_4.0", "TiagoMenu_4.1", "Strata_1.0",
-               "Lydia_Enterprise"], "Run HoaX_2.0"),
+              [("Lynx_10.0", 3), ("TiagoMenu_4.1", 1), ("HoaX_2.0", 0), ("Lynx_8.1", 0),
+               ("InSec_1.0", 0), ("SkidMenu_1.0", 0), ("TiagoMenu_3.0", 0),
+               ("TiagoMenu_4.0", 0), ("Strata_1.0", 0), ("Lydia_Enterprise", 0)],
+              "HoaX_2.0", "Run HoaX_2.0"),
              (CX0 + half + 7.0, CX1, "\uf005", " Premium Menus ",
-              ["Lux", "Dopamine", "Absolute", "Reaper", "Fallout"], "Run Lux")]
-    for px0, px1, glyph, title, items, run in PANES:
+              [("Lux", 2), ("Dopamine", 1), ("Absolute", 0), ("Reaper", 0), ("Fallout", 0)],
+              "Lux", "Run Lux")]
+    for px0, px1, glyph, title, entries, selname, run in PANES:
         ix, ir = px0 + 8, px1 - 8                   # child WindowPadding
         lw = ir - ix
         cy = y + 8
@@ -1077,10 +1091,10 @@ elif TAB == "menus":
         R(ix, cy, ix + lw, cy + 300, C_FRAME_BG)    # BeginListBox, stock FrameBg
         d.rectangle([ix*S, cy*S, (ix+lw)*S-1, (cy+300)*S-1], outline=C_BORDER, width=S)
         ry = cy + 8
-        for j, nm in enumerate(items):
-            if j == 0:                              # selected == ImGuiCol_Header
+        for j, (nm, cnt) in enumerate(entries):
+            if nm == selname:                       # selected == ImGuiCol_Header
                 R(ix + 1, ry, ix + lw - 1, ry + FONT_SIZE, C_HEADER)
-            T(ix + 8, ry, nm, C_TEXT)
+            T(ix + 8, ry, "%s (%d)" % (nm, cnt), C_TEXT)
             ry += row
         cy += 300 + ITEM_SPACING_Y
         d.rounded_rectangle([ix*S, cy*S, (ix+lw)*S-1, (cy+33)*S-1], radius=6*S, fill=C_PRIMARY)
@@ -1092,8 +1106,15 @@ elif TAB == "menus":
         tw = 2 * TW(glyph, f_icon, 1.0) + TW(title)
         assert tw <= lw, "menu title clipped: " + title
         assert TW(run) <= lw, "run label clipped: " + run
-        assert max(TW(nm) for nm in items) + 8 <= lw, "menu name clipped"
-        assert len(items) * row + 16 <= 300, "list needs a scrollbar: " + title
+        labels = ["%s (%d)" % (nm, cnt) for nm, cnt in entries]
+        assert max(TW(lb) for lb in labels) + 8 <= lw, "menu name clipped"
+        assert len(entries) * row + 16 <= 300, "list needs a scrollbar: " + title
+        # the scene must model the ordering rule it documents (row 261)
+        counts = [cnt for _, cnt in entries]
+        assert counts == sorted(counts, reverse=True), \
+            "menus not shown most-requested first: " + title
+        assert any(nm == selname for nm, _ in entries), "selected name not in list"
+        assert run == "Run " + selname, "run label does not match the selection"
         assert cy <= CY1 + 0.5, "menu pane overflows: %.1f > %.1f" % (cy, CY1)
 
 

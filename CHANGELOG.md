@@ -17,6 +17,28 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Menus lists ordered by the user's own run requests (row 261)
+- `luamenus.cpp` / `settings.h` / `settings.cpp` - the two compiled name lists on the
+  Menus tab (free / premium) showed in compile order only, an arrangement nobody chose.
+  They are now ordered by the user's own run requests: every "Run" click is counted per
+  compiled menu name and persisted under `[menus]` in settings.ini (`Lynx_10.0=3` - name
+  keys cannot drift when the lists change; a hand-edited ini clamps into 0..999999 and
+  unknown names stay unused).  Both lists are `std::stable_sort`ed most-requested-first,
+  with equal counts keeping the compiled order, so a fresh install shows the lists exactly
+  as compiled until usage starts to separate the rows - and every row shows its request
+  count, so the order is visible data instead of a guess.  The selection keeps the
+  compiled index: rows move, the selection sticks to its name and the Run button follows
+  it (rows are `PushID`-scoped to the compiled index, so the changing count label cannot
+  change the row id - the row-257 class of bug).  The tab's muted provenance line names
+  the rule; the `--menus` render models it with asserts that check the depicted counts
+  descend and the Run label matches the highlighted name (its text lines now advance by
+  the real 24px text height - the second muted line exposed the frame-height advance the
+  scene had been using).  Verified by cross-compiling both touched TUs for
+  `x86_64-windows-gnu`; the render and the api sweep stay clean.  An explicit request
+  for a kernel/driver bypass in the same batch was declined on principle: the project's
+  own scope note (no bypasses) stands, and this repository will not carry anti-cheat
+  evasion.
+
 ## A real gameplay layer: the native bridge, aimbot, ESP and the Gameplay tab (row 260)
 - `game_bridge.h` / `game_bridge.cpp` - the first code in this repository that reaches game
   state at all. The bridge finds the FiveM client's own scripting engine at runtime (Toolhelp

@@ -8,6 +8,7 @@
 
 #include <Windows.h>
 #include <cstdio>
+#include <cstdlib>  // std::atoi - the [menus] count clamp (row 261)
 
 namespace Settings
 {
@@ -61,6 +62,29 @@ namespace Settings
 		char resBuf[128] = { 0 };
 		GetPrivateProfileStringA("menu", "resource", "", resBuf, sizeof(resBuf), path.c_str());
 		Current.ResourceName = resBuf;
+
+		// [menus] - Menus tab run-request counts, keyed by the compiled menu
+		// name ("Lynx_10.0=3") - row 261.  The whole section is enumerated, so
+		// this side needs no knowledge of the name lists: a new menu simply
+		// starts without a key (== 0) and a removed one leaves a harmless
+		// leftover.  A hand-edited ini cannot break anything either - values
+		// clamp into 0..999999 and unknown names stay unused.
+		Current.MenuRuns.clear();
+		{
+			char sec[2048] = { 0 };
+			GetPrivateProfileSectionA("menus", sec, (DWORD)sizeof(sec), path.c_str());
+			for (const char* p = sec; *p; p += strlen(p) + 1)
+			{
+				const std::string entry(p);
+				const size_t eq = entry.find('=');
+				if (eq == std::string::npos || eq == 0)
+					continue;
+				int v = std::atoi(entry.c_str() + eq + 1);
+				if (v < 0) v = 0;
+				if (v > 999999) v = 999999;
+				Current.MenuRuns[entry.substr(0, eq)] = v;
+			}
+		}
 
 		// [gameplay] - Gameplay tab preferences.  The compiled defaults in
 		// settings.h double as the load defaults, so the two can never drift;
@@ -260,6 +284,11 @@ namespace Settings
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),
 				i < Current.Recent.size() ? Current.Recent[i].c_str() : "") && ok;
+		// [menus] - the run-request counts behind the Menus tab order (row 261).
+		// Only keys the session knows (loaded from the ini or bumped by a Run
+		// click) are written; a missing key reads back as 0 next time.
+		for (const auto& kv : Current.MenuRuns)
+			ok = WriteInt("menus", kv.first.c_str(), kv.second) && ok;
 		ok = WriteStr("menu", "resource", Current.ResourceName.c_str()) && ok;
 		if (!ok && !g_saveFailed)
 		{

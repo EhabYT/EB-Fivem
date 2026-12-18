@@ -3,10 +3,12 @@
 #include "font_awesome.h"
 #include "activity.h"
 #include "toasts.h"
+#include "settings.h"   // row 261 - Settings::Current.MenuRuns, the order counters
 
 #include "imgui/imgui.h"
 
 #include <Windows.h>
+#include <algorithm>    // std::stable_sort - row 261, order by run requests
 #include <string>
 #include <vector>
 
@@ -39,6 +41,15 @@ static int SelectedPremMenu = 0;
 
 namespace Menus
 {
+	// Row 261 - the run-request counter for one compiled menu name.  Stored in
+	// Settings::Current.MenuRuns ([menus] in settings.ini, keyed by name), so
+	// the counts survive a re-inject and cannot drift when the lists change.
+	static int RunCount(const char* name)
+	{
+		const auto it = Settings::Current.MenuRuns.find(name);
+		return it == Settings::Current.MenuRuns.end() ? 0 : it->second;
+	}
+
 	// Draws one of the two menu lists and its "Run <name>" button.
 	// The two blocks were near-identical copies that had already drifted apart.
 	static void RenderMenuList(const char* childId, const char* listBoxId, const char* title,
@@ -49,15 +60,35 @@ namespace Menus
 		ImGui::Text("%s", title);
 		Gui::Seperator(std::string("##") + childId + "_sep");
 
+		// Row 261 - the lists are ordered by the user's own run requests: most
+		// requested first, and equal counts keep the compiled order (stable
+		// sort over the compiled indices), so a fresh install shows the lists
+		// exactly as compiled until usage starts to separate the rows.  Every
+		// row shows its count, so the order is visible data instead of a
+		// guess.  `selected` keeps the *compiled* index - the rows move, the
+		// selection sticks to its name.
+		std::vector<int> order(items.size());
+		for (int i = 0; i < (int)items.size(); ++i)
+			order[i] = i;
+		std::stable_sort(order.begin(), order.end(), [&](int a, int b)
+			{ return RunCount(items[a]) > RunCount(items[b]); });
+
 		// EndListBox() may only be called when BeginListBox() returned true.
 		// (ListBoxHeader/ListBoxFooter were removed in ImGui 1.89.)
 		if (ImGui::BeginListBox(listBoxId,
 			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(300.0f))))
 		{
-			for (int i = 0; i < (int)items.size(); ++i)
+			for (int j = 0; j < (int)order.size(); ++j)
 			{
-				if (ImGui::Selectable(items[i], selected == i))
+				const int i = order[j];
+				char row[160];
+				snprintf(row, sizeof(row), "%s (%d)", items[i], RunCount(items[i]));
+				// The count in the label changes with every Run click - keep
+				// the row id on the compiled index (the row-257 class of bug).
+				ImGui::PushID(i);
+				if (ImGui::Selectable(row, selected == i))
 					selected = i;
+				ImGui::PopID();
 			}
 			ImGui::EndListBox();
 		}
@@ -75,6 +106,11 @@ namespace Menus
 			if (Gui::PrimaryButton(label.c_str(),
 				ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(33.0f))))
 			{
+				// Row 261 - a run request is what orders these lists: count it
+				// and persist it first, then report as before.
+				Settings::Current.MenuRuns[items[selected]] += 1;
+				Settings::Save();
+
 				// Empty body before: clicking "Run Lux" did nothing at all, with no
 				// indication that it was a stub.
 				Gui::ModalBoxA(
@@ -101,7 +137,8 @@ namespace Menus
 		// then the two lists read like an installed catalogue.  The tab itself now
 		// says so up front, with the same muted token.
 		ImGui::TextColored(ColMuted, "%s",
-			"Compiled-in name list - nothing here is bundled or launched.");
+			"Compiled-in name list - nothing here is bundled or launched.\n"
+			"Ordered by your run requests - most requested first (counts in settings.ini).");
 		ImGui::NewLine();
 
 		const float halfWidth = ImGui::GetContentRegionAvail().x / 2.0f;
