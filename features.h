@@ -31,6 +31,18 @@
 //   heal / armor        - one-shot health to max / armour to 100 (row 264)
 //   teleport forward    - one-shot 10 m along the facing direction (row 264)
 //   clean vehicle       - one-shot SET_VEHICLE_DIRT_LEVEL 0 (row 264)
+//   explosive melee     - SET_EXPLOSIVE_MELEE_THIS_FRAME re-asserted (row 265)
+//   melee damage        - melee damage multiplier, 100% = stock (row 265)
+//   incoming damage     - weapon defense multiplier, 100% = stock (row 265)
+//   everyone ignore     - not just the police: nobody reacts (row 265)
+//   never drown         - SET_PED_DIES_IN_WATER off, restored on disable (row 265)
+//   fast swim           - swim speed multiplier, 100% = stock (row 265)
+//   wanted level        - one-shot set 0-5 via SET_PLAYER_WANTED_LEVEL_NOW (row 265)
+//   invisible vehicle   - the vehicle you are in is not drawn (row 265)
+//   drift mode          - SET_VEHICLE_REDUCE_GRIP, restored on disable (row 265)
+//   time of day / freeze - SET_CLOCK_TIME one-shot, re-asserted when frozen (row 265)
+//   weather             - SET_WEATHER_TYPE_NOW_PERSIST per frame while set;
+//                         CLEAR_WEATHER_TYPE_PERSIST when back to auto (row 265)
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -59,4 +71,13 @@ namespace Features
 	ActionResult FillArmor();       // row 264
 	ActionResult TeleportForward(); // row 264
 	ActionResult CleanVehicle();    // row 264
+	ActionResult SetWantedLevel(int level);  // row 265
+	ActionResult SetTimeOfDay(int hour);     // row 265
+
+	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
+	// are the weather types the game documents.  Label for the UI, native
+	// name for the call - one table, one length.
+	int          WeatherCount();               // N (without the Auto entry)
+	const char*  WeatherLabel(int index);      // 0 = "Auto"
+	const char*  WeatherNativeName(int index); // 0 = "" (auto)
 }

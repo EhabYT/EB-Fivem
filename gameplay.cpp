@@ -345,6 +345,12 @@ namespace Gameplay
 				"Shots explode on impact while this is on.")) Settings::Save();
 			if (ToggleInt("Fire ammo", &gp.FireAmmo,
 				"Shots set what they hit on fire while this is on.")) Settings::Save();
+			if (ToggleInt("Explosive melee", &gp.ExplosiveMelee,
+				"Melee hits explode while this is on.")) Settings::Save();
+			if (SliderRow("Melee damage", "###gp_mdmg", &gp.MeleeDamage, 100, 1000, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Incoming damage", "###gp_idmg", &gp.IncomingDamage, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Player", "##gp_seperator_player");
@@ -354,11 +360,29 @@ namespace Gameplay
 				Settings::Save();
 				Activity::Push(gp.NeverWanted ? "Gameplay: never wanted on." : "Gameplay: never wanted off.");
 			}
+			if (SliderRow("Wanted level", "###gp_wanted", &gp.WantedLevel, 0, 5, "%.0f"))
+			{
+				Features::SetWantedLevel(gp.WantedLevel);   // applies while dragging
+				if (ImGui::IsItemDeactivatedAfterEdit())
+				{
+					Settings::Save();
+					char msg[64];
+					snprintf(msg, sizeof(msg), "Gameplay: wanted level set to %d.", gp.WantedLevel);
+					Activity::Push(msg);
+				}
+			}
 			if (ToggleInt("Police ignore", &gp.PoliceIgnore)) Settings::Save();
+			if (ToggleInt("Everyone ignore", &gp.EveryoneIgnore,
+				"Everyone - not just the police - pretends you are not there."))
+				Settings::Save();
 			if (ToggleInt("Invisibility", &gp.Invisibility,
 				"Your ped is not drawn - to you or anyone else.")) Settings::Save();
 			if (ToggleInt("No ragdoll", &gp.NoRagdoll)) Settings::Save();
+			if (ToggleInt("Never drown", &gp.NeverDrown,
+				"You do not run out of breath or die underwater.")) Settings::Save();
 			if (SliderRow("Run speed", "###gp_runspeed", &gp.RunSpeed, 100, 300, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Fast swim", "###gp_swim", &gp.FastSwim, 100, 300, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (ToggleInt("Infinite stamina", &gp.InfiniteStamina,
 				"Stamina stays full while this is on.")) Settings::Save();
@@ -444,6 +468,10 @@ namespace Gameplay
 				Settings::Save();
 			if (ToggleInt("Bulletproof tires", &gp.BulletproofTires,
 				"Tyres do not burst on the vehicle you are in.")) Settings::Save();
+			if (ToggleInt("Invisible vehicle", &gp.InvisibleVehicle,
+				"The vehicle you are in is not drawn.")) Settings::Save();
+			if (ToggleInt("Drift mode", &gp.DriftMode,
+				"Less grip - the vehicle slides like it is on ice.")) Settings::Save();
 			if (ActionRow("Repair vehicle", "Repair", "###gp_repair",
 				"Restores body, engine and wheels of the vehicle you are in."))
 			{
@@ -480,6 +508,37 @@ namespace Gameplay
 					Activity::Push("Gameplay: clean refused - the bridge is not connected.");
 					Toasts::Push(Toasts::Warn, "Native bridge not available.");
 					break;
+				}
+			}
+
+			ImGui::Spacing();
+			Gui::SectionTitle("World", "##gp_seperator_world");
+			if (SliderRow("Time of day", "###gp_hour", &gp.TimeOfDay, 0, 23, "%.0f h"))
+			{
+				Features::SetTimeOfDay(gp.TimeOfDay);   // applies while dragging
+				if (ImGui::IsItemDeactivatedAfterEdit())
+					Settings::Save();
+			}
+			if (ToggleInt("Freeze time", &gp.FreezeTime,
+				"Holds the clock at the hour above.")) Settings::Save();
+			{
+				static const char* kWeatherLabels[12] = { nullptr };
+				if (!kWeatherLabels[0])
+					for (int i = 0; i <= Features::WeatherCount(); ++i)
+						kWeatherLabels[i] = Features::WeatherLabel(i);
+				if (ComboRow("Weather", "###gp_weather", &gp.Weather,
+					kWeatherLabels, Features::WeatherCount() + 1))
+				{
+					Settings::Save();
+					if (gp.Weather == 0)
+						Activity::Push("Gameplay: weather back to automatic.");
+					else
+					{
+						char msg[96];
+						snprintf(msg, sizeof(msg), "Gameplay: weather set to %s.",
+							Features::WeatherLabel(gp.Weather));
+						Activity::Push(msg);
+					}
 				}
 			}
 

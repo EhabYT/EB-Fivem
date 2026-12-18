@@ -147,4 +147,25 @@ namespace Game
 	// Vehicle, second batch (row 264).
 	void   SetVehicleTyresCanBurst(int vehicle, bool toggle);
 	void   SetVehicleDirtLevel(int vehicle, float dirtLevel);
+
+	// Weapon state, third batch (row 265).
+	void   SetExplosiveMeleeThisFrame(int player);
+	void   SetPlayerMeleeWeaponDamageModifier(int player, float modifier, bool p2);
+	void   SetPlayerWeaponDefenseModifier(int player, float modifier);
+
+	// Player state, third batch (row 265).
+	void   SetEveryoneIgnorePlayer(int player, bool toggle);
+	void   SetPedDiesInWater(int ped, bool toggle);
+	void   SetSwimMultiplierForPlayer(int player, float multiplier);
+	void   SetPlayerWantedLevelNow(int player, bool p1);
+
+	// Vehicle, third batch (row 265).
+	void   SetVehicleReduceGrip(int vehicle, bool toggle);
+
+	// Clock and weather (row 265).  The weather natives take the type name
+	// as a string ("RAIN", "EXTRASUNNY", ...); SET_WEATHER_TYPE_NOW_PERSIST
+	// is the one documented to work in networked sessions.
+	void   SetClockTime(int hour, int minute, int second);
+	void   SetWeatherTypeNowPersist(const char* weatherType);
+	void   ClearWeatherTypePersist();
 }

@@ -133,6 +133,19 @@ namespace Game
 	static const uint64_t HASH_SET_VEHICLE_TYRES_CAN_BURST     = 0xEB9DC3C7D8596C46ULL;
 	static const uint64_t HASH_SET_VEHICLE_DIRT_LEVEL          = 0x79D3B596FE44EE8BULL;
 
+	// Row 265 - third batch.  Same dual-source verification as before.
+	static const uint64_t HASH_SET_EXPLOSIVE_MELEE_THIS_FRAME  = 0xFF1BED81BFDC0FE0ULL;
+	static const uint64_t HASH_SET_PLAYER_MELEE_WPN_DMG_MOD    = 0x4A3DC7ECCC321032ULL;
+	static const uint64_t HASH_SET_PLAYER_WEAPON_DEFENSE_MOD   = 0x2D83BC011CA14A3CULL;
+	static const uint64_t HASH_SET_EVERYONE_IGNORE_PLAYER      = 0x8EEDA153AD141BA4ULL;
+	static const uint64_t HASH_SET_PED_DIES_IN_WATER           = 0x56CEF0AC79073BDEULL;
+	static const uint64_t HASH_SET_SWIM_MULT_FOR_PLAYER        = 0xA91C6F0FF7D16A13ULL;
+	static const uint64_t HASH_SET_PLAYER_WANTED_LEVEL_NOW     = 0xE0A7D1E497FFCD6FULL;
+	static const uint64_t HASH_SET_VEHICLE_REDUCE_GRIP         = 0x222FF6A823D122E2ULL;
+	static const uint64_t HASH_SET_CLOCK_TIME                  = 0x47C3B5848C3E45D8ULL;
+	static const uint64_t HASH_SET_WEATHER_TYPE_NOW_PERSIST    = 0xED712CA327900C8AULL;
+	static const uint64_t HASH_CLEAR_WEATHER_TYPE_PERSIST      = 0xCCC39339BEF76CF5ULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -1083,5 +1096,93 @@ namespace Game
 		c.PushI(vehicle);
 		c.PushF(dirtLevel);
 		CallRaw(HASH_SET_VEHICLE_DIRT_LEVEL, c);
+	}
+
+	// ---- row 265: third batch ---------------------------------------
+
+	void SetExplosiveMeleeThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_EXPLOSIVE_MELEE_THIS_FRAME, c);
+	}
+
+	void SetPlayerMeleeWeaponDamageModifier(int player, float modifier, bool p2)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		c.PushI(p2 ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_MELEE_WPN_DMG_MOD, c);
+	}
+
+	void SetPlayerWeaponDefenseModifier(int player, float modifier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		CallRaw(HASH_SET_PLAYER_WEAPON_DEFENSE_MOD, c);
+	}
+
+	void SetEveryoneIgnorePlayer(int player, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_EVERYONE_IGNORE_PLAYER, c);
+	}
+
+	void SetPedDiesInWater(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_DIES_IN_WATER, c);
+	}
+
+	void SetSwimMultiplierForPlayer(int player, float multiplier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_SWIM_MULT_FOR_PLAYER, c);
+	}
+
+	void SetPlayerWantedLevelNow(int player, bool p1)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(p1 ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_WANTED_LEVEL_NOW, c);
+	}
+
+	void SetVehicleReduceGrip(int vehicle, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_VEHICLE_REDUCE_GRIP, c);
+	}
+
+	void SetClockTime(int hour, int minute, int second)
+	{
+		CallCtx c;
+		c.PushI(hour);
+		c.PushI(minute);
+		c.PushI(second);
+		CallRaw(HASH_SET_CLOCK_TIME, c);
+	}
+
+	void SetWeatherTypeNowPersist(const char* weatherType)
+	{
+		CallCtx c;
+		c.PushP((void*)weatherType);
+		CallRaw(HASH_SET_WEATHER_TYPE_NOW_PERSIST, c);
+	}
+
+	void ClearWeatherTypePersist()
+	{
+		CallCtx c;
+		CallRaw(HASH_CLEAR_WEATHER_TYPE_PERSIST, c);
 	}
 }

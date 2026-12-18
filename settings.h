@@ -68,6 +68,19 @@ namespace Settings
 		int InfiniteStamina = 0;
 		int AutoRevive      = 0;
 		int BulletproofTires = 0;
+		// third batch (row 265)
+		int ExplosiveMelee  = 0;
+		int MeleeDamage     = 100;  // percent, 100..1000 (100 = stock)
+		int IncomingDamage  = 100;  // percent, 0..200 (100 = stock)
+		int EveryoneIgnore  = 0;
+		int NeverDrown      = 0;
+		int FastSwim        = 100;  // percent, 100..300 (100 = stock)
+		int WantedLevel     = 0;    // 0..5, applied when the slider moves
+		int InvisibleVehicle = 0;
+		int DriftMode       = 0;
+		int FreezeTime      = 0;
+		int TimeOfDay       = 12;   // hour, 0..23
+		int Weather         = 0;    // 0 = auto, 1..11 = Features::WeatherLabel
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

@@ -17,6 +17,33 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Twelve more gameplay options, third batch (row 265)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - twelve more options
+  in the same shape.  Combat gains explosive melee (`SET_EXPLOSIVE_MELEE_THIS_FRAME`,
+  self-expiring), a melee damage slider (100-1000% over
+  `SET_PLAYER_MELEE_WEAPON_DAMAGE_MODIFIER`, 1.0 restored) and an incoming damage
+  slider (0-200% over `SET_PLAYER_WEAPON_DEFENSE_MODIFIER`, 1.0 restored).  The
+  Player section gains a wanted level slider (0-5, applied live through
+  `SET_PLAYER_WANTED_LEVEL_NOW`), everyone ignore (`SET_EVERYONE_IGNORE_PLAYER`,
+  restored), never drown (`SET_PED_DIES_IN_WATER` off, restored) and a fast swim
+  slider (100-300% over `SET_SWIM_MULTIPLIER_FOR_PLAYER`, 1.0 restored).  Vehicle
+  & Movement gains invisible vehicle (`SET_ENTITY_VISIBLE` on the current
+  vehicle) and drift mode (`SET_VEHICLE_REDUCE_GRIP`, restored).  A new **World**
+  section holds time of day (0-23 h, `SET_CLOCK_TIME`), freeze time (re-asserted
+  per frame; the clock resumes when it goes off) and a weather combo (Auto plus
+  eleven documented types via `SET_WEATHER_TYPE_NOW_PERSIST` - the native the
+  docs name for networked sessions; back on Auto the override clears through
+  `CLEAR_WEATHER_TYPE_PERSIST` exactly once).  All eleven new native hashes were
+  verified against alloc8or/gta5-nativedb-data AND citizenfx/natives - both
+  lists agree.  Preferences persist under `[gameplay]` (`explmelee`, `mdmg`,
+  `idmg`, `everyig`, `drown`, `swim`, `wanted`, `invisveh`, `drift`, `frozen`,
+  `hour`, `weather`) and the gameplay preview grew the matching rows and the
+  World section.  Verified by the full 20-TU cross-compile for
+  `x86_64-windows-gnu`, the api sweep over 45 root files and the preview
+  generator's own layout asserts; none of it has run against a live client, and
+  the README says so.
+
 ## Ten more gameplay options, second batch (row 264)
 - `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
   `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options in

@@ -48,6 +48,14 @@ namespace Features
 	static bool g_thermalWasOn = false;  // row 263
 	static bool g_clipWasOn = false;     // row 264
 	static bool g_bptiresWasOn = false;  // row 264
+	static bool g_mdmgWasOn = false;     // row 265
+	static bool g_idmgWasOn = false;     // row 265
+	static bool g_everyWasOn = false;    // row 265
+	static bool g_drownWasOn = false;    // row 265
+	static bool g_swimWasOn = false;     // row 265
+	static bool g_invisVehWasOn = false; // row 265
+	static bool g_driftWasOn = false;    // row 265
+	static bool g_weatherWasOn = false;  // row 265
 
 	void Tick()
 	{
@@ -59,12 +67,16 @@ namespace Features
 			if (g_godWasOn || g_vgodWasOn || g_dmgWasOn || g_seatbeltWasOn || g_engineWasOn
 				|| g_ammoWasOn || g_wantedWasOn || g_policeWasOn || g_invisWasOn
 				|| g_ragdollWasOn || g_runWasOn || g_nightWasOn || g_thermalWasOn
-				|| g_clipWasOn || g_bptiresWasOn)
+				|| g_clipWasOn || g_bptiresWasOn || g_mdmgWasOn || g_idmgWasOn
+				|| g_everyWasOn || g_drownWasOn || g_swimWasOn || g_invisVehWasOn
+				|| g_driftWasOn || g_weatherWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
 				g_ragdollWasOn = g_runWasOn = g_nightWasOn = g_thermalWasOn = false;
-				g_clipWasOn = g_bptiresWasOn = false;
+				g_clipWasOn = g_bptiresWasOn = g_mdmgWasOn = g_idmgWasOn = false;
+				g_everyWasOn = g_drownWasOn = g_swimWasOn = g_invisVehWasOn = false;
+				g_driftWasOn = g_weatherWasOn = false;
 			}
 			return;
 		}
@@ -246,23 +258,131 @@ namespace Features
 			Game::SetEntityHealth(myPed, Game::GetPedMaxHealth(myPed));
 		}
 
-		// ---- bulletproof tyres (row 264) ----
+		// ---- explosive melee (row 265) ---- one-frame, self-expiring
+		if (gp.ExplosiveMelee)
+			Game::SetExplosiveMeleeThisFrame(player);
+
+		// ---- melee damage multiplier, 100% = stock (row 265) ----
+		if (gp.MeleeDamage != 100)
+		{
+			Game::SetPlayerMeleeWeaponDamageModifier(player, (float)gp.MeleeDamage / 100.0f, false);
+			g_mdmgWasOn = true;
+		}
+		else if (g_mdmgWasOn)
+		{
+			Game::SetPlayerMeleeWeaponDamageModifier(player, 1.0f, false);
+			g_mdmgWasOn = false;
+		}
+
+		// ---- incoming damage multiplier, 100% = stock (row 265) ----
+		if (gp.IncomingDamage != 100)
+		{
+			Game::SetPlayerWeaponDefenseModifier(player, (float)gp.IncomingDamage / 100.0f);
+			g_idmgWasOn = true;
+		}
+		else if (g_idmgWasOn)
+		{
+			Game::SetPlayerWeaponDefenseModifier(player, 1.0f);
+			g_idmgWasOn = false;
+		}
+
+		// ---- everyone ignore (row 265) ----
+		if (gp.EveryoneIgnore)
+		{
+			Game::SetEveryoneIgnorePlayer(player, true);
+			g_everyWasOn = true;
+		}
+		else if (g_everyWasOn)
+		{
+			Game::SetEveryoneIgnorePlayer(player, false);
+			g_everyWasOn = false;
+		}
+
+		// ---- never drown (row 265) ----
+		if (gp.NeverDrown)
+		{
+			Game::SetPedDiesInWater(myPed, false);
+			g_drownWasOn = true;
+		}
+		else if (g_drownWasOn)
+		{
+			Game::SetPedDiesInWater(myPed, true);
+			g_drownWasOn = false;
+		}
+
+		// ---- fast swim multiplier, 100% = stock (row 265) ----
+		if (gp.FastSwim != 100)
+		{
+			Game::SetSwimMultiplierForPlayer(player, (float)gp.FastSwim / 100.0f);
+			g_swimWasOn = true;
+		}
+		else if (g_swimWasOn)
+		{
+			Game::SetSwimMultiplierForPlayer(player, 1.0f);
+			g_swimWasOn = false;
+		}
+
+		// ---- bulletproof tyres / invisible vehicle / drift (rows 264-265) ----
 		// Like VehicleGod, the restore on disable reaches the vehicle the
 		// player is in at that moment.
 		{
-			const int tyresVeh = Game::GetVehiclePedIsIn(myPed);
+			const int fxVeh = Game::GetVehiclePedIsIn(myPed);
 			if (gp.BulletproofTires)
 			{
-				if (tyresVeh != 0)
-					Game::SetVehicleTyresCanBurst(tyresVeh, false);
+				if (fxVeh != 0)
+					Game::SetVehicleTyresCanBurst(fxVeh, false);
 				g_bptiresWasOn = true;
 			}
 			else if (g_bptiresWasOn)
 			{
-				if (tyresVeh != 0)
-					Game::SetVehicleTyresCanBurst(tyresVeh, true);
+				if (fxVeh != 0)
+					Game::SetVehicleTyresCanBurst(fxVeh, true);
 				g_bptiresWasOn = false;
 			}
+			if (gp.InvisibleVehicle)
+			{
+				if (fxVeh != 0)
+					Game::SetEntityVisible(fxVeh, false);
+				g_invisVehWasOn = true;
+			}
+			else if (g_invisVehWasOn)
+			{
+				if (fxVeh != 0)
+					Game::SetEntityVisible(fxVeh, true);
+				g_invisVehWasOn = false;
+			}
+			if (gp.DriftMode)
+			{
+				if (fxVeh != 0)
+					Game::SetVehicleReduceGrip(fxVeh, true);
+				g_driftWasOn = true;
+			}
+			else if (g_driftWasOn)
+			{
+				if (fxVeh != 0)
+					Game::SetVehicleReduceGrip(fxVeh, false);
+				g_driftWasOn = false;
+			}
+		}
+
+		// ---- freeze time (row 265) ----
+		// SET_CLOCK_TIME is a one-shot set; "frozen" simply re-asserts it
+		// every frame, and switching off lets the clock tick again.
+		if (gp.FreezeTime)
+			Game::SetClockTime(gp.TimeOfDay, 0, 0);
+
+		// ---- weather (row 265) ----
+		// SET_WEATHER_TYPE_NOW_PERSIST holds the type against the game's own
+		// progression; back on "auto" the override is cleared exactly once.
+		if (gp.Weather != 0)
+		{
+			Game::SetWeatherTypeNowPersist(WeatherNativeName(gp.Weather));
+			g_weatherWasOn = true;
+		}
+		else if (g_weatherWasOn)
+		{
+			Game::ClearWeatherTypePersist();
+			g_weatherWasOn = false;
 		}
 
 		// ---- super jump ----
@@ -418,5 +538,65 @@ namespace Features
 			return ActionResult::NoVehicle;
 		Game::SetVehicleDirtLevel(vehicle, 0.0f);
 		return ActionResult::Ok;
+	}
+
+	ActionResult SetWantedLevel(int level)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int player = Game::PlayerId();
+		Game::SetPlayerWantedLevel(player, level, false);
+		Game::SetPlayerWantedLevelNow(player, false);   // applies immediately
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetTimeOfDay(int hour)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		Game::SetClockTime(hour, 0, 0);
+		return ActionResult::Ok;
+	}
+
+	// ---- weather combo backing (row 265) ----------------------------
+	// Index 0 is "Auto"; 1..N are types from the game's own documented
+	// list (SET_WEATHER_TYPE_NOW).  Labels for the UI, native names for
+	// the call - one table, one length.
+	namespace
+	{
+		struct WeatherEntry { const char* label; const char* nativeName; };
+		const WeatherEntry kWeather[] = {
+			{ "Auto",         "" },
+			{ "Clear",        "CLEAR" },
+			{ "Extra sunny",  "EXTRASUNNY" },
+			{ "Clouds",       "CLOUDS" },
+			{ "Overcast",     "OVERCAST" },
+			{ "Rain",         "RAIN" },
+			{ "Thunder",      "THUNDER" },
+			{ "Foggy",        "FOGGY" },
+			{ "Smog",         "SMOG" },
+			{ "Snow",         "SNOW" },
+			{ "Blizzard",     "BLIZZARD" },
+			{ "Xmas",         "XMAS" },
+		};
+	}
+
+	int WeatherCount()
+	{
+		return (int)(sizeof(kWeather) / sizeof(kWeather[0])) - 1;   // without Auto
+	}
+
+	const char* WeatherLabel(int index)
+	{
+		if (index < 0 || index > WeatherCount())
+			index = 0;
+		return kWeather[index].label;
+	}
+
+	const char* WeatherNativeName(int index)
+	{
+		if (index < 0 || index > WeatherCount())
+			index = 0;
+		return kWeather[index].nativeName;
 	}
 }
