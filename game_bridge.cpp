@@ -104,6 +104,23 @@ namespace Game
 	static const uint64_t HASH_SET_GAMEPLAY_CAM_RAW_YAW         = 0x103991D4A307D472ULL;
 	static const uint64_t HASH_WORLD3D_TO_SCREEN2D              = 0x34E82F05DF2974F5ULL;
 
+	// Row 263 - gameplay additions.  Every hash verified against
+	// alloc8or/gta5-nativedb-data AND citizenfx/natives (both lists agree).
+	static const uint64_t HASH_GET_SELECTED_PED_WEAPON         = 0x0A6DB4965674D243ULL;
+	static const uint64_t HASH_SET_PED_INFINITE_AMMO           = 0x3EDCB0505123623BULL;
+	static const uint64_t HASH_SET_MAX_WANTED_LEVEL            = 0xAA5F02DB48D704B9ULL;
+	static const uint64_t HASH_SET_PLAYER_WANTED_LEVEL         = 0x39FF19C64EF7DA5BULL;
+	static const uint64_t HASH_SET_POLICE_IGNORE_PLAYER        = 0x32C62AA929C2DA6AULL;
+	static const uint64_t HASH_SET_RUN_SPRINT_MULT_FOR_PLAYER  = 0x6DB47AA77FD94E09ULL;
+	static const uint64_t HASH_SET_ENTITY_VISIBLE              = 0xEA1C610A04DB6BBBULL;
+	static const uint64_t HASH_SET_PED_CAN_RAGDOLL             = 0xB128377056A54E2AULL;
+	static const uint64_t HASH_SET_ENTITY_COORDS               = 0x06843DA7060A026BULL;
+	static const uint64_t HASH_SET_VEHICLE_FIXED               = 0x115722B1B9C14C1CULL;
+	static const uint64_t HASH_GET_FIRST_BLIP_INFO_ID          = 0x1BEDE233E6CD2A1FULL;
+	static const uint64_t HASH_GET_BLIP_INFO_ID_COORD          = 0xFA7C7F0AADF25D09ULL;
+	static const uint64_t HASH_SET_NIGHTVISION                 = 0x18F621F7A5B1F85DULL;
+	static const uint64_t HASH_SET_SEETHROUGH                  = 0x7E08924259E08CE0ULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -855,5 +872,121 @@ namespace Game
 		CallCtx c;
 		c.PushF(yaw);
 		CallRaw(HASH_SET_GAMEPLAY_CAM_RAW_YAW, c);
+	}
+
+	// ---- row 263: gameplay additions ---------------------------------
+
+	uint64_t GetSelectedPedWeapon(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		return CallRaw(HASH_GET_SELECTED_PED_WEAPON, c) ? c.ResultU64() : 0;
+	}
+
+	void SetPedInfiniteAmmo(int ped, bool toggle, uint64_t weaponHash)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		c.PushU(weaponHash);
+		CallRaw(HASH_SET_PED_INFINITE_AMMO, c);
+	}
+
+	void SetMaxWantedLevel(int maxWantedLevel)
+	{
+		CallCtx c;
+		c.PushI(maxWantedLevel);
+		CallRaw(HASH_SET_MAX_WANTED_LEVEL, c);
+	}
+
+	void SetPlayerWantedLevel(int player, int level, bool disableNoMission)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(level);
+		c.PushI(disableNoMission ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_WANTED_LEVEL, c);
+	}
+
+	void SetPoliceIgnorePlayer(int player, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_POLICE_IGNORE_PLAYER, c);
+	}
+
+	void SetRunSprintMultiplierForPlayer(int player, float multiplier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_RUN_SPRINT_MULT_FOR_PLAYER, c);
+	}
+
+	void SetEntityVisible(int entity, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(toggle ? 1 : 0);
+		c.PushI(0);   // BOOL p2 - unused in every documented call
+		CallRaw(HASH_SET_ENTITY_VISIBLE, c);
+	}
+
+	void SetPedCanRagdoll(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_CAN_RAGDOLL, c);
+	}
+
+	void SetEntityCoords(int entity, float x, float y, float z)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushI(0);   // BOOL xAxis
+		c.PushI(0);   // BOOL yAxis
+		c.PushI(0);   // BOOL zAxis
+		c.PushI(0);   // BOOL clearArea
+		CallRaw(HASH_SET_ENTITY_COORDS, c);
+	}
+
+	void SetVehicleFixed(int vehicle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		CallRaw(HASH_SET_VEHICLE_FIXED, c);
+	}
+
+	int GetFirstBlipInfoId(int blipSprite)
+	{
+		CallCtx c;
+		c.PushI(blipSprite);
+		return CallRaw(HASH_GET_FIRST_BLIP_INFO_ID, c) ? c.ResultI32() : 0;
+	}
+
+	Vec3 GetBlipInfoIdCoord(int blip)
+	{
+		CallCtx c;
+		c.PushI(blip);
+		return InvokeVec(HASH_GET_BLIP_INFO_ID_COORD, c);
+	}
+
+	void SetNightvision(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_NIGHTVISION, c);
+	}
+
+	void SetSeethrough(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_SEETHROUGH, c);
 	}
 }

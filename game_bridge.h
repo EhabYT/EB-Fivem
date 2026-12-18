@@ -103,4 +103,32 @@ namespace Game
 	float  GetGameplayCamFov();
 	void   SetGameplayCamRawPitch(float pitch);
 	void   SetGameplayCamRawYaw(float yaw);
+
+	// Weapon state (row 263 - hashes verified against alloc8or/gta5-nativedb-data
+	// and citizenfx/natives; both lists agree).
+	uint64_t GetSelectedPedWeapon(int ped);
+	void   SetPedInfiniteAmmo(int ped, bool toggle, uint64_t weaponHash);
+
+	// Player state (row 263).
+	void   SetMaxWantedLevel(int maxWantedLevel);
+	void   SetPlayerWantedLevel(int player, int level, bool disableNoMission);
+	void   SetPoliceIgnorePlayer(int player, bool toggle);
+	void   SetRunSprintMultiplierForPlayer(int player, float multiplier);
+
+	// Entity / ped state (row 263).
+	void   SetEntityVisible(int entity, bool toggle);
+	void   SetPedCanRagdoll(int ped, bool toggle);
+	void   SetEntityCoords(int entity, float x, float y, float z);
+
+	// Vehicle (row 263).
+	void   SetVehicleFixed(int vehicle);
+
+	// HUD blips (row 263) - the map waypoint is blip sprite 8 (RadarWaypoint);
+	// GetFirstBlipInfoId returns 0 when no such blip exists.
+	int    GetFirstBlipInfoId(int blipSprite);
+	Vec3   GetBlipInfoIdCoord(int blip);
+
+	// Graphics overlays (row 263).
+	void   SetNightvision(bool toggle);
+	void   SetSeethrough(bool toggle);
 }

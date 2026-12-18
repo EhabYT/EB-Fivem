@@ -2,8 +2,8 @@
 
 All entries are work on this repository's session branches, newest first:
 PR #1's `arena/57915bfa-eb-fivem` (merged into `main` as `8d8ea8e`), the
-session branches merged through PR #7, then the current
-`arena/7f70b0bf-eb-fivem`.
+session branches merged through PR #9, then the current
+`arena/c6164d36-eb-fivem`.
 Scope note: entries up to row 259 are interface, tooling or documentation
 level. The payloads this menu's names suggest (script execution, resource
 stopping, menu launching, kernel access) are deliberately **not** implemented
@@ -16,6 +16,32 @@ not. The remaining payloads still say no in the UI.
 
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
+
+## Ten more gameplay options on the Gameplay tab (row 263)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options on
+  the Gameplay tab, all through the same native bridge as the existing ones.
+  Infinite ammo (Combat) drives the weapon in hand (`GET_SELECTED_PED_WEAPON` +
+  `SET_PED_INFINITE_AMMO`); a new **Player** section holds never wanted (wanted
+  level held at zero, stock ceiling 5 restored on disable), police ignore,
+  invisibility and no ragdoll (both restored on disable), run speed (100-300%
+  slider over `SET_RUN_SPRINT_MULTIPLIER_FOR_PLAYER`, 1.0 restored) and teleport
+  to waypoint (blip sprite 8 -> `GET_BLIP_INFO_ID_COORD` -> `SET_ENTITY_COORDS`,
+  with a toast when the map carries no waypoint); repair vehicle (Vehicle &
+  Movement) is a one-shot `SET_VEHICLE_FIXED` that refuses politely on foot; and
+  night / thermal vision (Overlay) drive `SET_NIGHTVISION` / `SET_SEETHROUGH`,
+  stock again on disable.  Every per-frame toggle follows the established
+  falling-edge restore pattern - the game state is put back exactly once when the
+  switch goes off or the bridge drops - and the two one-shot buttons answer with
+  typed results (`Ok / NoBridge / NoVehicle / NoWaypoint`) that the tab turns
+  into activity and toast feedback.  All fourteen new native hashes were
+  cross-checked against alloc8or/gta5-nativedb-data AND citizenfx/natives; both
+  lists agree.  The preferences persist under `[gameplay]` (`ammo`, `nwanted`,
+  `police`, `invis`, `norag`, `runspeed` clamped 100-300, `night`, `thermal`)
+  and the gameplay preview grew the matching rows and the one-shot button
+  renderer.  Verified by the full 20-TU cross-compile for `x86_64-windows-gnu`,
+  the api sweep over 45 root files and the preview generator's own layout
+  asserts; none of it has run against a live client, and the README says so.
 
 ## No heap churn in the menu render paths (row 262)
 - `gui.h`, `menu.cpp`, `luamenus.cpp`, `config.cpp`, `exec.cpp`, `resources.cpp`,

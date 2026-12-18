@@ -8,10 +8,19 @@
 //   godmode             - player + ped invincibility, re-asserted per frame
 //   vehicle invincible  - the current vehicle takes no damage
 //   weapon damage       - damage multiplier (100% = stock)
+//   infinite ammo       - the selected weapon never runs out (row 263)
+//   never wanted        - wanted level held at zero (row 263)
+//   police ignore       - the police pretend the player does not exist (row 263)
+//   invisibility        - the player ped is not drawn (row 263)
+//   no ragdoll          - collisions never ragdoll the ped (row 263)
+//   run speed           - sprint speed multiplier, 100% = stock (row 263)
 //   speed boost         - hold a key to push the vehicle to a set speed
 //   engine power        - engine power multiplier while in a vehicle
 //   super jump          - SET_SUPER_JUMP_THIS_FRAME while toggled on
 //   seatbelt            - stay in the vehicle through collisions
+//   night / thermal     - SET_NIGHTVISION / SET_SEETHROUGH overlays (row 263)
+//   repair vehicle      - one-shot SET_VEHICLE_FIXED (row 263)
+//   teleport to waypoint - one-shot move to the map waypoint blip (row 263)
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -23,4 +32,17 @@ namespace Features
 	// aim-sensitive parts (triggerbot, speed boost) additionally require the
 	// game window to be foreground and the menu closed.
 	void Tick();
+
+	// One-shot actions behind the tab's buttons (row 263).  They run one
+	// native call and answer for themselves - the caller turns the result
+	// into activity and toast feedback.
+	enum class ActionResult
+	{
+		Ok,
+		NoBridge,     // bridge not connected
+		NoVehicle,    // repair: the player is on foot
+		NoWaypoint,   // teleport: the map carries no waypoint blip
+	};
+	ActionResult RepairVehicle();
+	ActionResult TeleportToWaypoint();
 }

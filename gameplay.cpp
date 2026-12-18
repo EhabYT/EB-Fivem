@@ -9,6 +9,7 @@
 #include "menu.h"
 #include "menu_style.h"
 #include "settings.h"
+#include "toasts.h"   // row 263 - action feedback on the new buttons
 
 #include "imgui/imgui.h"
 
@@ -135,6 +136,22 @@ namespace Gameplay
 			const int b = (int)(col[2] * 255.0f + 0.5f);
 			*rgb = (r << 16) | (g << 8) | b;
 		}
+	}
+
+	// Row 263 - a one-shot action button: label left, button right carrying
+	// its own stable id (the row-257 rule).
+	static bool ActionRow(const char* label, const char* text, const char* id, const char* tip)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+		char btn[96];
+		snprintf(btn, sizeof(btn), "%s%s", text, id);
+		const bool clicked = ImGui::Button(btn,
+			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f)));
+		if (tip && ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", tip);
+		return clicked;
 	}
 
 	// ------------------------------------------------------------------
@@ -320,6 +337,42 @@ namespace Gameplay
 			if (ToggleInt("Vehicle invincibility", &gp.VehicleGod)) Settings::Save();
 			if (SliderRow("Weapon damage", "###gp_dmg", &gp.WeaponDamage, 100, 1000, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Infinite ammo", &gp.InfiniteAmmo,
+				"The weapon in hand never runs out.")) Settings::Save();
+
+			ImGui::Spacing();
+			Gui::SectionTitle("Player", "##gp_seperator_player");
+			if (ToggleInt("Never wanted", &gp.NeverWanted,
+				"Wanted level stays at zero; the stock ceiling (5) returns when this goes off."))
+			{
+				Settings::Save();
+				Activity::Push(gp.NeverWanted ? "Gameplay: never wanted on." : "Gameplay: never wanted off.");
+			}
+			if (ToggleInt("Police ignore", &gp.PoliceIgnore)) Settings::Save();
+			if (ToggleInt("Invisibility", &gp.Invisibility,
+				"Your ped is not drawn - to you or anyone else.")) Settings::Save();
+			if (ToggleInt("No ragdoll", &gp.NoRagdoll)) Settings::Save();
+			if (SliderRow("Run speed", "###gp_runspeed", &gp.RunSpeed, 100, 300, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ActionRow("Teleport to waypoint", "Teleport", "###gp_tpwp",
+				"Moves you to the waypoint on the map."))
+			{
+				switch (Features::TeleportToWaypoint())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: teleported to the map waypoint.");
+					Toasts::Push(Toasts::Success, "Teleported to the map waypoint.");
+					break;
+				case Features::ActionResult::NoWaypoint:
+					Activity::Push("Gameplay: teleport refused - no waypoint on the map.");
+					Toasts::Push(Toasts::Warn, "No waypoint set on the map.");
+					break;
+				default:
+					Activity::Push("Gameplay: teleport refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Vehicle & Movement", "##gp_seperator_veh");
@@ -333,6 +386,25 @@ namespace Gameplay
 			if (ToggleInt("Seatbelt", &gp.Seatbelt,
 				"Stay in the vehicle through collisions and hard stops."))
 				Settings::Save();
+			if (ActionRow("Repair vehicle", "Repair", "###gp_repair",
+				"Restores body, engine and wheels of the vehicle you are in."))
+			{
+				switch (Features::RepairVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle repaired.");
+					Toasts::Push(Toasts::Success, "Vehicle repaired.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: repair refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to repair.");
+					break;
+				default:
+					Activity::Push("Gameplay: repair refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Overlay", "##gp_seperator_ovl");
@@ -347,6 +419,8 @@ namespace Gameplay
 			if (ToggleInt("Aim FOV circle", &gp.FovCircle,
 				"Draws the same FOV limit the aimbot filters against."))
 				Settings::Save();
+			if (ToggleInt("Night vision", &gp.NightVision)) Settings::Save();
+			if (ToggleInt("Thermal vision", &gp.ThermalVision)) Settings::Save();
 		}
 		ImGui::EndChild();
 

@@ -125,7 +125,7 @@ field:
 | [`game_bridge.h`](game_bridge.h) · [`game_bridge.cpp`](game_bridge.cpp) | The **native bridge** into the FiveM client's own scripting engine — resolves the client's `CallNativeHandler` export (Toolhelp module walk, the three published C++ manglings, then an export-table prefix scan), passes arguments and results in the client's one-slot-per-argument context layout behind an SEH guard, resolves vector3 returns against the three candidate ABIs at runtime, self-tests the whole path with three probe natives before reporting `Ready()`, and exposes `WorldToScreen` (the raw game-to-screen projection native, camera-math fallback) |
 | [`esp.h`](esp.h) · [`esp.cpp`](esp.cpp) | ESP data and drawing — walks the player index space each frame for live peds, caches head/foot projections and the 19 named bone positions (dedicated bone-coordinate natives are undocumented, so the skeleton is name-based), draws boxes, skeletons, names, health bars, distances, vehicle tags and the crosshair / FOV overlay on the background draw list |
 | [`aimbot.h`](aimbot.h) · [`aimbot.cpp`](aimbot.cpp) | The aimbot — sticky nearest-in-FOV target from the ESP cache, two selectable steering modes: a per-activation camera servo (a 2° probe measures screen-fraction per degree, then a proportional step toward the bone, smoothed and clamped) or smoothed `SendInput` mouse movement (the scripting API has no documented camera-write or control natives, so both modes use paths natives actually expose) |
-| [`features.h`](features.h) · [`features.cpp`](features.cpp) | Triggerbot (free-aim entity probe + scripted click), godmode and vehicle invincibility (per-frame re-assert), weapon damage multiplier, speed boost, engine power, super jump and seatbelt — each effect restores the stock game value the moment its switch goes off |
+| [`features.h`](features.h) · [`features.cpp`](features.cpp) | Triggerbot (free-aim entity probe + scripted click), godmode and vehicle invincibility (per-frame re-assert), weapon damage multiplier, infinite ammo, never wanted, police ignore, invisibility, no ragdoll, run speed multiplier, teleport to waypoint, repair vehicle, night and thermal vision, speed boost, engine power, super jump and seatbelt — each effect restores the stock game value the moment its switch goes off |
 | [`demo.h`](demo.h) · [`demo.cpp`](demo.cpp) | Annotated ImGui widget cheat-sheet (not wired to a tab) |
 | [`default.h`](default.h) · [`default.cpp`](default.cpp) | Landing tab - diagnostics card (sparkline, uptime, action count) and the session activity log with Copy/Clear |
 | [`TextEditor.cpp`](TextEditor.cpp) · [`TextEditor.h`](TextEditor.h) | Vendored ImGui code editor widget |
@@ -228,7 +228,7 @@ process exit.
 ### Include graph
 
 Rectangles are translation units, rounded boxes are headers, each subgraph is one `.cpp` plus the
-header it owns. **Generated from the actual `#include` lines** — 45 nodes, 109 edges (regenerate with `python docs/gen_include_graph.py`).
+header it owns. **Generated from the actual `#include` lines** — 45 nodes, 110 edges (regenerate with `python docs/gen_include_graph.py`).
 
 ```mermaid
 flowchart LR
@@ -366,6 +366,7 @@ flowchart LR
     n22 --> n23
     n22 --> n28
     n22 --> n34
+    n22 --> n38
     n22 --> n41
     n22 --> n43
     n24 --> n3
@@ -641,7 +642,7 @@ Until then there is **no CI and no compile proof** — every check on this branc
   tab draws its status line from that state and disables every control while the bridge is not
   connected, so a menu that cannot reach the game says so instead of pretending. Effects are
   re-asserted per frame and restored to stock values when switched off (seatbelt flag, health,
-  proofs, forces). The two aimbot modes use the two paths natives actually expose: a camera servo
+  proofs, forces, visibility, ragdoll state, wanted ceiling, sprint multiplier, vision overlays). The two aimbot modes use the two paths natives actually expose: a camera servo
   built from the documented pitch/yaw getters and writers, or smoothed `SendInput` mouse
   steering - there is no documented control-value setter, and the tab does not invent one. What
   this cannot promise: none of it has been exercised against a live client from the machine that

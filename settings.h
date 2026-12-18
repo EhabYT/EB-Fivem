@@ -52,6 +52,15 @@ namespace Settings
 		int EnginePower = 0;        // percent added (0 = stock)
 		int SuperJump   = 0;
 		int Seatbelt    = 0;
+		// player & weapons (row 263)
+		int InfiniteAmmo  = 0;
+		int NeverWanted   = 0;
+		int PoliceIgnore  = 0;
+		int Invisibility  = 0;
+		int NoRagdoll     = 0;
+		int RunSpeed      = 100;    // percent, 100..300 (100 = stock)
+		int NightVision   = 0;
+		int ThermalVision = 0;
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

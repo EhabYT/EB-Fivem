@@ -38,6 +38,14 @@ namespace Features
 	static bool g_dmgWasOn = false;
 	static bool g_seatbeltWasOn = false;
 	static bool g_engineWasOn = false;
+	static bool g_ammoWasOn = false;     // row 263
+	static bool g_wantedWasOn = false;   // row 263
+	static bool g_policeWasOn = false;   // row 263
+	static bool g_invisWasOn = false;    // row 263
+	static bool g_ragdollWasOn = false;  // row 263
+	static bool g_runWasOn = false;      // row 263
+	static bool g_nightWasOn = false;    // row 263
+	static bool g_thermalWasOn = false;  // row 263
 
 	void Tick()
 	{
@@ -46,9 +54,13 @@ namespace Features
 		if (!Game::Ready())
 		{
 			// Bridge lost after having been on: undo what can be undone.
-			if (g_godWasOn || g_vgodWasOn || g_dmgWasOn || g_seatbeltWasOn || g_engineWasOn)
+			if (g_godWasOn || g_vgodWasOn || g_dmgWasOn || g_seatbeltWasOn || g_engineWasOn
+				|| g_ammoWasOn || g_wantedWasOn || g_policeWasOn || g_invisWasOn
+				|| g_ragdollWasOn || g_runWasOn || g_nightWasOn || g_thermalWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
+				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
+				g_ragdollWasOn = g_runWasOn = g_nightWasOn = g_thermalWasOn = false;
 			}
 			return;
 		}
@@ -97,6 +109,101 @@ namespace Features
 		{
 			Game::SetPlayerWeaponDamageModifier(player, 1.0f);
 			g_dmgWasOn = false;
+		}
+
+		// ---- infinite ammo: the weapon in hand (row 263) ----
+		if (gp.InfiniteAmmo)
+		{
+			Game::SetPedInfiniteAmmo(myPed, true, Game::GetSelectedPedWeapon(myPed));
+			g_ammoWasOn = true;
+		}
+		else if (g_ammoWasOn)
+		{
+			Game::SetPedInfiniteAmmo(myPed, false, 0);
+			g_ammoWasOn = false;
+		}
+
+		// ---- never wanted: hold the level at zero (row 263) ----
+		if (gp.NeverWanted)
+		{
+			Game::SetPlayerWantedLevel(player, 0, false);
+			Game::SetMaxWantedLevel(0);
+			g_wantedWasOn = true;
+		}
+		else if (g_wantedWasOn)
+		{
+			Game::SetMaxWantedLevel(5);   // stock GTA ceiling
+			g_wantedWasOn = false;
+		}
+
+		// ---- police ignore (row 263) ----
+		if (gp.PoliceIgnore)
+		{
+			Game::SetPoliceIgnorePlayer(player, true);
+			g_policeWasOn = true;
+		}
+		else if (g_policeWasOn)
+		{
+			Game::SetPoliceIgnorePlayer(player, false);
+			g_policeWasOn = false;
+		}
+
+		// ---- invisibility: the ped is not drawn (row 263) ----
+		if (gp.Invisibility)
+		{
+			Game::SetEntityVisible(myPed, false);
+			g_invisWasOn = true;
+		}
+		else if (g_invisWasOn)
+		{
+			Game::SetEntityVisible(myPed, true);
+			g_invisWasOn = false;
+		}
+
+		// ---- no ragdoll (row 263) ----
+		if (gp.NoRagdoll)
+		{
+			Game::SetPedCanRagdoll(myPed, false);
+			g_ragdollWasOn = true;
+		}
+		else if (g_ragdollWasOn)
+		{
+			Game::SetPedCanRagdoll(myPed, true);
+			g_ragdollWasOn = false;
+		}
+
+		// ---- run speed multiplier, 100% = stock (row 263) ----
+		if (gp.RunSpeed != 100)
+		{
+			Game::SetRunSprintMultiplierForPlayer(player, (float)gp.RunSpeed / 100.0f);
+			g_runWasOn = true;
+		}
+		else if (g_runWasOn)
+		{
+			Game::SetRunSprintMultiplierForPlayer(player, 1.0f);
+			g_runWasOn = false;
+		}
+
+		// ---- night / thermal vision overlays (row 263) ----
+		if (gp.NightVision)
+		{
+			Game::SetNightvision(true);
+			g_nightWasOn = true;
+		}
+		else if (g_nightWasOn)
+		{
+			Game::SetNightvision(false);
+			g_nightWasOn = false;
+		}
+		if (gp.ThermalVision)
+		{
+			Game::SetSeethrough(true);
+			g_thermalWasOn = true;
+		}
+		else if (g_thermalWasOn)
+		{
+			Game::SetSeethrough(false);
+			g_thermalWasOn = false;
 		}
 
 		// ---- super jump ----
@@ -165,5 +272,40 @@ namespace Features
 				}
 			}
 		}
+	}
+
+	// ---- one-shot actions (row 263) ----------------------------------
+
+	ActionResult RepairVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		// SET_VEHICLE_FIXED restores body, engine and wheels in one call.
+		Game::SetVehicleFixed(vehicle);
+		return ActionResult::Ok;
+	}
+
+	ActionResult TeleportToWaypoint()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		// Blip sprite 8 is the map waypoint (RadarWaypoint); the loop below
+		// scans the same sprite space the radar draws from, so a second
+		// waypoint-coloured blip would still beat an empty map.
+		const int blip = Game::GetFirstBlipInfoId(8);
+		if (blip == 0)
+			return ActionResult::NoWaypoint;
+		const Game::Vec3 dest = Game::GetBlipInfoIdCoord(blip);
+		Game::SetEntityCoords(myPed, dest.x, dest.y, dest.z);
+		return ActionResult::Ok;
 	}
 }

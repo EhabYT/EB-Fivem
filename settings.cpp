@@ -125,6 +125,15 @@ namespace Settings
 			g.CrossStyle    = GetPrivateProfileIntA("gameplay", "crossstyle", g.CrossStyle, path.c_str());
 			g.CrossSize     = GetPrivateProfileIntA("gameplay", "crosssize", g.CrossSize, path.c_str());
 			g.FovCircle     = GetPrivateProfileIntA("gameplay", "fovcircle", g.FovCircle, path.c_str());
+			// row 263 - player & weapons
+			g.InfiniteAmmo  = GetPrivateProfileIntA("gameplay", "ammo", g.InfiniteAmmo, path.c_str());
+			g.NeverWanted   = GetPrivateProfileIntA("gameplay", "nwanted", g.NeverWanted, path.c_str());
+			g.PoliceIgnore  = GetPrivateProfileIntA("gameplay", "police", g.PoliceIgnore, path.c_str());
+			g.Invisibility  = GetPrivateProfileIntA("gameplay", "invis", g.Invisibility, path.c_str());
+			g.NoRagdoll     = GetPrivateProfileIntA("gameplay", "norag", g.NoRagdoll, path.c_str());
+			g.RunSpeed      = GetPrivateProfileIntA("gameplay", "runspeed", g.RunSpeed, path.c_str());
+			g.NightVision   = GetPrivateProfileIntA("gameplay", "night", g.NightVision, path.c_str());
+			g.ThermalVision = GetPrivateProfileIntA("gameplay", "thermal", g.ThermalVision, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -164,6 +173,14 @@ namespace Settings
 			g.Seatbelt = g.Seatbelt ? 1 : 0;
 			g.Crosshair = g.Crosshair ? 1 : 0;
 			g.FovCircle = g.FovCircle ? 1 : 0;
+			g.InfiniteAmmo = g.InfiniteAmmo ? 1 : 0;
+			g.NeverWanted = g.NeverWanted ? 1 : 0;
+			g.PoliceIgnore = g.PoliceIgnore ? 1 : 0;
+			g.Invisibility = g.Invisibility ? 1 : 0;
+			g.NoRagdoll = g.NoRagdoll ? 1 : 0;
+			g.NightVision = g.NightVision ? 1 : 0;
+			g.ThermalVision = g.ThermalVision ? 1 : 0;
+			if (g.RunSpeed < 100 || g.RunSpeed > 300) g.RunSpeed = 100;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -280,6 +297,15 @@ namespace Settings
 			ok = WriteInt("gameplay", "crossstyle", g.CrossStyle) && ok;
 			ok = WriteInt("gameplay", "crosssize", g.CrossSize) && ok;
 			ok = WriteInt("gameplay", "fovcircle", g.FovCircle) && ok;
+			// row 263 - player & weapons
+			ok = WriteInt("gameplay", "ammo", g.InfiniteAmmo) && ok;
+			ok = WriteInt("gameplay", "nwanted", g.NeverWanted) && ok;
+			ok = WriteInt("gameplay", "police", g.PoliceIgnore) && ok;
+			ok = WriteInt("gameplay", "invis", g.Invisibility) && ok;
+			ok = WriteInt("gameplay", "norag", g.NoRagdoll) && ok;
+			ok = WriteInt("gameplay", "runspeed", g.RunSpeed) && ok;
+			ok = WriteInt("gameplay", "night", g.NightVision) && ok;
+			ok = WriteInt("gameplay", "thermal", g.ThermalVision) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),
