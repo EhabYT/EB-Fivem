@@ -131,4 +131,20 @@ namespace Game
 	// Graphics overlays (row 263).
 	void   SetNightvision(bool toggle);
 	void   SetSeethrough(bool toggle);
+
+	// Weapon state, second batch (row 264).
+	void   SetPedInfiniteAmmoClip(int ped, bool toggle);
+	void   SetExplosiveAmmoThisFrame(int player);
+	void   SetFireAmmoThisFrame(int player);
+
+	// Player state, second batch (row 264).
+	void   RestorePlayerStamina(int player, float percentage);
+	void   ResurrectPed(int ped);
+	void   SetEntityHealth(int entity, int health);   // instigator/weapon pushed as 0
+	void   SetPedArmour(int ped, int amount);
+	Vec3   GetEntityForwardVector(int entity);
+
+	// Vehicle, second batch (row 264).
+	void   SetVehicleTyresCanBurst(int vehicle, bool toggle);
+	void   SetVehicleDirtLevel(int vehicle, float dirtLevel);
 }

@@ -61,6 +61,13 @@ namespace Settings
 		int RunSpeed      = 100;    // percent, 100..300 (100 = stock)
 		int NightVision   = 0;
 		int ThermalVision = 0;
+		// second batch (row 264)
+		int InfiniteClip    = 0;
+		int ExplosiveAmmo   = 0;
+		int FireAmmo        = 0;
+		int InfiniteStamina = 0;
+		int AutoRevive      = 0;
+		int BulletproofTires = 0;
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

@@ -46,6 +46,8 @@ namespace Features
 	static bool g_runWasOn = false;      // row 263
 	static bool g_nightWasOn = false;    // row 263
 	static bool g_thermalWasOn = false;  // row 263
+	static bool g_clipWasOn = false;     // row 264
+	static bool g_bptiresWasOn = false;  // row 264
 
 	void Tick()
 	{
@@ -56,11 +58,13 @@ namespace Features
 			// Bridge lost after having been on: undo what can be undone.
 			if (g_godWasOn || g_vgodWasOn || g_dmgWasOn || g_seatbeltWasOn || g_engineWasOn
 				|| g_ammoWasOn || g_wantedWasOn || g_policeWasOn || g_invisWasOn
-				|| g_ragdollWasOn || g_runWasOn || g_nightWasOn || g_thermalWasOn)
+				|| g_ragdollWasOn || g_runWasOn || g_nightWasOn || g_thermalWasOn
+				|| g_clipWasOn || g_bptiresWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
 				g_ragdollWasOn = g_runWasOn = g_nightWasOn = g_thermalWasOn = false;
+				g_clipWasOn = g_bptiresWasOn = false;
 			}
 			return;
 		}
@@ -206,6 +210,61 @@ namespace Features
 			g_thermalWasOn = false;
 		}
 
+		// ---- infinite clip: the weapon never reloads (row 264) ----
+		if (gp.InfiniteClip)
+		{
+			Game::SetPedInfiniteAmmoClip(myPed, true);
+			g_clipWasOn = true;
+		}
+		else if (g_clipWasOn)
+		{
+			Game::SetPedInfiniteAmmoClip(myPed, false);
+			g_clipWasOn = false;
+		}
+
+		// ---- explosive / fire ammo (row 264) ----
+		// These are one-frame natives: the game expires the effect every
+		// frame on its own, so switching off needs no restore - the effect
+		// simply stops being re-asserted.
+		if (gp.ExplosiveAmmo)
+			Game::SetExplosiveAmmoThisFrame(player);
+		if (gp.FireAmmo)
+			Game::SetFireAmmoThisFrame(player);
+
+		// ---- infinite stamina (row 264) ----
+		// Same self-expiring shape: stamina refills on its own once this
+		// stops asking for a restore.
+		if (gp.InfiniteStamina)
+			Game::RestorePlayerStamina(player, 1.0f);
+
+		// ---- auto revive (row 264) ----
+		// RESURRECT_PED is the scripted revive: the ped comes back where it
+		// fell, at full health.  Only fires on an actual death.
+		if (gp.AutoRevive && Game::IsEntityDead(myPed))
+		{
+			Game::ResurrectPed(myPed);
+			Game::SetEntityHealth(myPed, Game::GetPedMaxHealth(myPed));
+		}
+
+		// ---- bulletproof tyres (row 264) ----
+		// Like VehicleGod, the restore on disable reaches the vehicle the
+		// player is in at that moment.
+		{
+			const int tyresVeh = Game::GetVehiclePedIsIn(myPed);
+			if (gp.BulletproofTires)
+			{
+				if (tyresVeh != 0)
+					Game::SetVehicleTyresCanBurst(tyresVeh, false);
+				g_bptiresWasOn = true;
+			}
+			else if (g_bptiresWasOn)
+			{
+				if (tyresVeh != 0)
+					Game::SetVehicleTyresCanBurst(tyresVeh, true);
+				g_bptiresWasOn = false;
+			}
+		}
+
 		// ---- super jump ----
 		if (gp.SuperJump)
 			Game::SetSuperJumpThisFrame(player);
@@ -306,6 +365,58 @@ namespace Features
 			return ActionResult::NoWaypoint;
 		const Game::Vec3 dest = Game::GetBlipInfoIdCoord(blip);
 		Game::SetEntityCoords(myPed, dest.x, dest.y, dest.z);
+		return ActionResult::Ok;
+	}
+
+	ActionResult Heal()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		Game::SetEntityHealth(myPed, Game::GetPedMaxHealth(myPed));
+		return ActionResult::Ok;
+	}
+
+	ActionResult FillArmor()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		Game::SetPedArmour(myPed, 100);   // stock armour ceiling
+		return ActionResult::Ok;
+	}
+
+	ActionResult TeleportForward()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const Game::Vec3 fwd = Game::GetEntityForwardVector(myPed);
+		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+		Game::SetEntityCoords(myPed,
+			pos.x + fwd.x * 10.0f,
+			pos.y + fwd.y * 10.0f,
+			pos.z + fwd.z * 10.0f);
+		return ActionResult::Ok;
+	}
+
+	ActionResult CleanVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		Game::SetVehicleDirtLevel(vehicle, 0.0f);
 		return ActionResult::Ok;
 	}
 }

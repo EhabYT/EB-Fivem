@@ -21,6 +21,16 @@
 //   night / thermal     - SET_NIGHTVISION / SET_SEETHROUGH overlays (row 263)
 //   repair vehicle      - one-shot SET_VEHICLE_FIXED (row 263)
 //   teleport to waypoint - one-shot move to the map waypoint blip (row 263)
+//   infinite clip       - the weapon never reloads (row 264)
+//   explosive / fire ammo - SET_EXPLOSIVE_AMMO_THIS_FRAME / SET_FIRE_AMMO_THIS_FRAME
+//                         re-asserted per frame; both expire on their own
+//                         when the switch goes off (row 264)
+//   infinite stamina    - RESTORE_PLAYER_STAMINA re-asserted per frame (row 264)
+//   auto revive         - RESURRECT_PED + full health when the ped dies (row 264)
+//   bulletproof tyres   - SET_VEHICLE_TYRES_CAN_BURST off while in a vehicle (row 264)
+//   heal / armor        - one-shot health to max / armour to 100 (row 264)
+//   teleport forward    - one-shot 10 m along the facing direction (row 264)
+//   clean vehicle       - one-shot SET_VEHICLE_DIRT_LEVEL 0 (row 264)
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -45,4 +55,8 @@ namespace Features
 	};
 	ActionResult RepairVehicle();
 	ActionResult TeleportToWaypoint();
+	ActionResult Heal();            // row 264
+	ActionResult FillArmor();       // row 264
+	ActionResult TeleportForward(); // row 264
+	ActionResult CleanVehicle();    // row 264
 }

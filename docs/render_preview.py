@@ -1294,6 +1294,9 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Vehicle invincibility", False)
     ry = gslider(rx0, rx1, ry, "Weapon damage", "100%", 0.0)
     ry = gtoggle(rx0, ry, "Infinite ammo", True)
+    ry = gtoggle(rx0, ry, "Infinite clip", True)
+    ry = gtoggle(rx0, ry, "Explosive ammo", False)
+    ry = gtoggle(rx0, ry, "Fire ammo", False)
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Player")
     ry = gsep(rx0, rx1, ry)
@@ -1302,6 +1305,11 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Invisibility", False)
     ry = gtoggle(rx0, ry, "No ragdoll", False)
     ry = gslider(rx0, rx1, ry, "Run speed", "150%", (150 - 100) / 200.0)
+    ry = gtoggle(rx0, ry, "Infinite stamina", True)
+    ry = gtoggle(rx0, ry, "Auto revive", False)
+    ry = gaction(rx0, rx1, ry, "Restore health", "Heal")
+    ry = gaction(rx0, rx1, ry, "Restore armor", "Fill")
+    ry = gaction(rx0, rx1, ry, "Teleport forward", "Go")
     ry = gaction(rx0, rx1, ry, "Teleport to waypoint", "Teleport")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Vehicle & Movement")
@@ -1311,7 +1319,9 @@ elif TAB == "gameplay":
     ry = gslider(rx0, rx1, ry, "Engine power", "0%", 0.0)
     ry = gtoggle(rx0, ry, "Super jump", False)
     ry = gtoggle(rx0, ry, "Seatbelt", False)
+    ry = gtoggle(rx0, ry, "Bulletproof tires", True)
     ry = gaction(rx0, rx1, ry, "Repair vehicle", "Repair")
+    ry = gaction(rx0, rx1, ry, "Clean vehicle", "Clean")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Overlay")
     ry = gsep(rx0, rx1, ry)
@@ -1343,10 +1353,14 @@ elif TAB == "gameplay":
         assert TW(s) + ITEM_SPACING_X + 40 <= lx1 - lx0, "left row clipped: " + s
     for s in ("Triggerbot", "Triggerbot: visible only", "Triggerbot: shot delay",
               "Godmode", "Vehicle invincibility", "Weapon damage", "Infinite ammo",
+              "Infinite clip", "Explosive ammo", "Fire ammo",
               "Player", "Never wanted", "Police ignore", "Invisibility",
-              "No ragdoll", "Run speed", "Teleport to waypoint",
+              "No ragdoll", "Run speed", "Infinite stamina", "Auto revive",
+              "Restore health", "Restore armor", "Teleport forward",
+              "Teleport to waypoint",
               "Speed boost key", "Boost speed", "Engine power", "Super jump",
-              "Seatbelt", "Repair vehicle", "Crosshair", "Crosshair style",
+              "Seatbelt", "Bulletproof tires", "Repair vehicle",
+              "Clean vehicle", "Crosshair", "Crosshair style",
               "Crosshair size", "Aim FOV circle", "Night vision",
               "Thermal vision"):
         assert TW(s) + ITEM_SPACING_X + 40 <= rx1 - rx0, "right row clipped: " + s

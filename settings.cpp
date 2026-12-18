@@ -134,6 +134,13 @@ namespace Settings
 			g.RunSpeed      = GetPrivateProfileIntA("gameplay", "runspeed", g.RunSpeed, path.c_str());
 			g.NightVision   = GetPrivateProfileIntA("gameplay", "night", g.NightVision, path.c_str());
 			g.ThermalVision = GetPrivateProfileIntA("gameplay", "thermal", g.ThermalVision, path.c_str());
+			// row 264 - second batch
+			g.InfiniteClip    = GetPrivateProfileIntA("gameplay", "clip", g.InfiniteClip, path.c_str());
+			g.ExplosiveAmmo   = GetPrivateProfileIntA("gameplay", "expl", g.ExplosiveAmmo, path.c_str());
+			g.FireAmmo        = GetPrivateProfileIntA("gameplay", "fire", g.FireAmmo, path.c_str());
+			g.InfiniteStamina = GetPrivateProfileIntA("gameplay", "stam", g.InfiniteStamina, path.c_str());
+			g.AutoRevive      = GetPrivateProfileIntA("gameplay", "autorev", g.AutoRevive, path.c_str());
+			g.BulletproofTires = GetPrivateProfileIntA("gameplay", "bptires", g.BulletproofTires, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -181,6 +188,12 @@ namespace Settings
 			g.NightVision = g.NightVision ? 1 : 0;
 			g.ThermalVision = g.ThermalVision ? 1 : 0;
 			if (g.RunSpeed < 100 || g.RunSpeed > 300) g.RunSpeed = 100;
+			g.InfiniteClip = g.InfiniteClip ? 1 : 0;
+			g.ExplosiveAmmo = g.ExplosiveAmmo ? 1 : 0;
+			g.FireAmmo = g.FireAmmo ? 1 : 0;
+			g.InfiniteStamina = g.InfiniteStamina ? 1 : 0;
+			g.AutoRevive = g.AutoRevive ? 1 : 0;
+			g.BulletproofTires = g.BulletproofTires ? 1 : 0;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -306,6 +319,13 @@ namespace Settings
 			ok = WriteInt("gameplay", "runspeed", g.RunSpeed) && ok;
 			ok = WriteInt("gameplay", "night", g.NightVision) && ok;
 			ok = WriteInt("gameplay", "thermal", g.ThermalVision) && ok;
+			// row 264 - second batch
+			ok = WriteInt("gameplay", "clip", g.InfiniteClip) && ok;
+			ok = WriteInt("gameplay", "expl", g.ExplosiveAmmo) && ok;
+			ok = WriteInt("gameplay", "fire", g.FireAmmo) && ok;
+			ok = WriteInt("gameplay", "stam", g.InfiniteStamina) && ok;
+			ok = WriteInt("gameplay", "autorev", g.AutoRevive) && ok;
+			ok = WriteInt("gameplay", "bptires", g.BulletproofTires) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

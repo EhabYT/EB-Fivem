@@ -121,6 +121,18 @@ namespace Game
 	static const uint64_t HASH_SET_NIGHTVISION                 = 0x18F621F7A5B1F85DULL;
 	static const uint64_t HASH_SET_SEETHROUGH                  = 0x7E08924259E08CE0ULL;
 
+	// Row 264 - second batch.  Same dual-source verification as row 263.
+	static const uint64_t HASH_SET_PED_INFINITE_AMMO_CLIP      = 0x183DADC6AA953186ULL;
+	static const uint64_t HASH_SET_EXPLOSIVE_AMMO_THIS_FRAME   = 0xA66C71C98D5F2CFBULL;
+	static const uint64_t HASH_SET_FIRE_AMMO_THIS_FRAME        = 0x11879CDD803D30F4ULL;
+	static const uint64_t HASH_RESTORE_PLAYER_STAMINA          = 0xA352C1B864CAFD33ULL;
+	static const uint64_t HASH_RESURRECT_PED                   = 0x71BC8E838B9C6035ULL;
+	static const uint64_t HASH_SET_ENTITY_HEALTH               = 0x6B76DC1F3AE6E6A3ULL;
+	static const uint64_t HASH_SET_PED_ARMOUR                  = 0xCEA04D83135264CCULL;
+	static const uint64_t HASH_GET_ENTITY_FORWARD_VECTOR       = 0x0A794A5A57F8DF91ULL;
+	static const uint64_t HASH_SET_VEHICLE_TYRES_CAN_BURST     = 0xEB9DC3C7D8596C46ULL;
+	static const uint64_t HASH_SET_VEHICLE_DIRT_LEVEL          = 0x79D3B596FE44EE8BULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -988,5 +1000,88 @@ namespace Game
 		CallCtx c;
 		c.PushI(toggle ? 1 : 0);
 		CallRaw(HASH_SET_SEETHROUGH, c);
+	}
+
+	// ---- row 264: second batch --------------------------------------
+
+	void SetPedInfiniteAmmoClip(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_INFINITE_AMMO_CLIP, c);
+	}
+
+	void SetExplosiveAmmoThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_EXPLOSIVE_AMMO_THIS_FRAME, c);
+	}
+
+	void SetFireAmmoThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_FIRE_AMMO_THIS_FRAME, c);
+	}
+
+	void RestorePlayerStamina(int player, float percentage)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(percentage);
+		CallRaw(HASH_RESTORE_PLAYER_STAMINA, c);
+	}
+
+	void ResurrectPed(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		CallRaw(HASH_RESURRECT_PED, c);
+	}
+
+	void SetEntityHealth(int entity, int health)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(health);
+		// alloc8or lists two trailing args (instigator, weaponType) the CFX
+		// docs omit; pushing zeros satisfies both signatures (extras are
+		// ignored by the invoker, missing args would not be).
+		c.PushI(0);
+		c.PushU(0);
+		CallRaw(HASH_SET_ENTITY_HEALTH, c);
+	}
+
+	void SetPedArmour(int ped, int amount)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(amount);
+		CallRaw(HASH_SET_PED_ARMOUR, c);
+	}
+
+	Vec3 GetEntityForwardVector(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return InvokeVec(HASH_GET_ENTITY_FORWARD_VECTOR, c);
+	}
+
+	void SetVehicleTyresCanBurst(int vehicle, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_VEHICLE_TYRES_CAN_BURST, c);
+	}
+
+	void SetVehicleDirtLevel(int vehicle, float dirtLevel)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushF(dirtLevel);
+		CallRaw(HASH_SET_VEHICLE_DIRT_LEVEL, c);
 	}
 }

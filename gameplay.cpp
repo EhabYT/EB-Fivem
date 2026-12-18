@@ -339,6 +339,12 @@ namespace Gameplay
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (ToggleInt("Infinite ammo", &gp.InfiniteAmmo,
 				"The weapon in hand never runs out.")) Settings::Save();
+			if (ToggleInt("Infinite clip", &gp.InfiniteClip,
+				"The magazine never runs out - no reloads.")) Settings::Save();
+			if (ToggleInt("Explosive ammo", &gp.ExplosiveAmmo,
+				"Shots explode on impact while this is on.")) Settings::Save();
+			if (ToggleInt("Fire ammo", &gp.FireAmmo,
+				"Shots set what they hit on fire while this is on.")) Settings::Save();
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Player", "##gp_seperator_player");
@@ -354,6 +360,56 @@ namespace Gameplay
 			if (ToggleInt("No ragdoll", &gp.NoRagdoll)) Settings::Save();
 			if (SliderRow("Run speed", "###gp_runspeed", &gp.RunSpeed, 100, 300, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Infinite stamina", &gp.InfiniteStamina,
+				"Stamina stays full while this is on.")) Settings::Save();
+			if (ToggleInt("Auto revive", &gp.AutoRevive,
+				"Brings you back to full health when you die - where you fell."))
+				Settings::Save();
+			if (ActionRow("Restore health", "Heal", "###gp_heal",
+				"Sets your health back to maximum."))
+			{
+				switch (Features::Heal())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: health restored.");
+					Toasts::Push(Toasts::Success, "Health restored.");
+					break;
+				default:
+					Activity::Push("Gameplay: heal refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Restore armor", "Fill", "###gp_armor",
+				"Sets your armour to 100."))
+			{
+				switch (Features::FillArmor())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: armor filled.");
+					Toasts::Push(Toasts::Success, "Armor filled.");
+					break;
+				default:
+					Activity::Push("Gameplay: armor refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Teleport forward", "Go", "###gp_tpforward",
+				"Moves you 10 metres in the direction you face."))
+			{
+				switch (Features::TeleportForward())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: teleported 10 m forward.");
+					Toasts::Push(Toasts::Success, "Teleported 10 m forward.");
+					break;
+				default:
+					Activity::Push("Gameplay: teleport refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 			if (ActionRow("Teleport to waypoint", "Teleport", "###gp_tpwp",
 				"Moves you to the waypoint on the map."))
 			{
@@ -386,6 +442,8 @@ namespace Gameplay
 			if (ToggleInt("Seatbelt", &gp.Seatbelt,
 				"Stay in the vehicle through collisions and hard stops."))
 				Settings::Save();
+			if (ToggleInt("Bulletproof tires", &gp.BulletproofTires,
+				"Tyres do not burst on the vehicle you are in.")) Settings::Save();
 			if (ActionRow("Repair vehicle", "Repair", "###gp_repair",
 				"Restores body, engine and wheels of the vehicle you are in."))
 			{
@@ -401,6 +459,25 @@ namespace Gameplay
 					break;
 				default:
 					Activity::Push("Gameplay: repair refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Clean vehicle", "Clean", "###gp_clean",
+				"Removes the dirt layer of the vehicle you are in."))
+			{
+				switch (Features::CleanVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle cleaned.");
+					Toasts::Push(Toasts::Success, "Vehicle cleaned.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: clean refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to clean.");
+					break;
+				default:
+					Activity::Push("Gameplay: clean refused - the bridge is not connected.");
 					Toasts::Push(Toasts::Warn, "Native bridge not available.");
 					break;
 				}

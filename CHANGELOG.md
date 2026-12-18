@@ -17,6 +17,28 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Ten more gameplay options, second batch (row 264)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options in
+  the same row-263 shape.  Combat gains infinite clip (`SET_PED_INFINITE_AMMO_CLIP`,
+  restored on disable), explosive ammo and fire ammo (the `_THIS_FRAME` natives
+  re-asserted per frame - they expire on their own every frame, so switching off
+  just stops re-applying).  The Player section gains infinite stamina (per-frame
+  `RESTORE_PLAYER_STAMINA`), auto revive (on death: `RESURRECT_PED` + full
+  health via `GetPedMaxHealth`) and three one-shot buttons - heal, armor fill
+  (`SET_PED_ARMOUR` to 100) and teleport forward (10 m along
+  `GET_ENTITY_FORWARD_VECTOR`).  Vehicle & Movement gains bulletproof tyres
+  (`SET_VEHICLE_TYRES_CAN_BURST` off, restored on disable like vehicle godmode)
+  and a clean-vehicle button (`SET_VEHICLE_DIRT_LEVEL` 0).  All ten new native
+  hashes were verified against alloc8or/gta5-nativedb-data AND citizenfx/natives
+  - both lists agree; `SET_ENTITY_HEALTH`'s two undocumented trailing args
+  (instigator, weaponType) are pushed as zeros so both published signatures
+  work.  Preferences persist under `[gameplay]` (`clip`, `expl`, `fire`, `stam`,
+  `autorev`, `bptires`) and the gameplay preview grew the matching rows.
+  Verified by the full 20-TU cross-compile for `x86_64-windows-gnu`, the api
+  sweep over 45 root files and the preview generator's own layout asserts; none
+  of it has run against a live client, and the README says so.
+
 ## Ten more gameplay options on the Gameplay tab (row 263)
 - `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
   `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options on
