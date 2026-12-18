@@ -133,7 +133,11 @@ namespace Menu
 		{
 			ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 3);
 			ImGui::SetCursorPosX(0);
-			Gui::Seperator(std::string("##main_seperator_") + std::to_string(i + 1), SidebarWidth(), 1.0f);
+			// Row 262 - stack id: the string + to_string pair composed a
+			// fresh id on every entry, every frame.
+			char sepId[32];
+			snprintf(sepId, sizeof(sepId), "##main_seperator_%d", (int)i + 1);
+			Gui::Seperator(sepId, SidebarWidth(), 1.0f);
 			ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 3);
 			ImGui::SetCursorPosX(0);
 
@@ -343,10 +347,25 @@ namespace Menu
 		// UI: row 228 - wrap both hints before the card exists: a wrapped line
 		// needs vertical room, so the card grows by one line advance per extra
 		// line instead of letting the button hang off a fixed 288px card.
+		// Row 262 - cached per source text and width: the wrap reallocates
+		// its line vector every frame otherwise, and the card is redrawn
+		// every frame while it is up.  The width tracks the interface scale,
+		// so it is part of the key; hint2 follows the rebound toggle key.
 		const float hintW = Settings::Px(460.0f) - Settings::Px(16.0f);
-		const std::vector<std::string> h1 = WrapHint(
-			"Interface-level: no game state is read or written.", hintW);
-		const std::vector<std::string> h2 = WrapHint(hint2, hintW);
+		static std::vector<std::string> h1, h2;
+		static std::string h2src;
+		static float h1w = -1.0f, h2w = -1.0f;
+		if (h1w != hintW)
+		{
+			h1 = WrapHint("Interface-level: no game state is read or written.", hintW);
+			h1w = hintW;
+		}
+		if (h2w != hintW || h2src != hint2)
+		{
+			h2 = WrapHint(hint2, hintW);
+			h2src = hint2;
+			h2w = hintW;
+		}
 		const float lineAdv = ImGui::GetTextLineHeightWithSpacing();
 		const ImVec2 card(Settings::Px(460.0f),
 			Settings::Px(312.0f) + (float)(h1.size() + h2.size() - 2) * lineAdv);

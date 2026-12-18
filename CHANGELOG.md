@@ -17,6 +17,29 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## No heap churn in the menu render paths (row 262)
+- `gui.h`, `menu.cpp`, `luamenus.cpp`, `config.cpp`, `exec.cpp`, `resources.cpp`,
+  `gameplay.cpp` - an optimization pass over every per-frame render path, with no
+  visual change.  `Gui::Seperator` bound a fresh `const std::string&` temporary at
+  every call - even the literal ids allocate once they exceed MSVC's SSO buffer - and
+  the shell composed five sidebar separator ids from `string + to_string` per frame.
+  The Menus tab composed its two separator ids and both Run labels per frame and built
+  a fresh order vector per list per frame; the Config key-capture label, the Stopper
+  label and the two Gameplay key-bind labels were per-frame std::string concats; the
+  Executor status line allocated on every append plus a `BaseName` copy; and the
+  splash card re-wrapped its hints into fresh string vectors every frame while it was
+  up.  All of it now sits in stack buffers built with `snprintf` (same visible text,
+  byte-identical `###` stable ids), the Menus order vector is one reused buffer that
+  keeps its capacity, the status line appends clamp in place with a pointer-scan
+  basename, and the splash hints wrap once per source text and width.  What
+  deliberately stayed: the selected-text length still measures through TextEditor's
+  temporary string (one allocation, only while a selection exists), and the toast
+  sizing call is a text measurement with no allocation.  Verified by the full 20-TU
+  cross-compile for `x86_64-windows-gnu` and the api sweep; this machine has no
+  Windows host to profile on, so the claim is the removed allocation sites by
+  construction - not measured FPS.  The previews needed no regeneration: nothing
+  visible changed.
+
 ## Menus lists ordered by the user's own run requests (row 261)
 - `luamenus.cpp` / `settings.h` / `settings.cpp` - the two compiled name lists on the
   Menus tab (free / premium) showed in compile order only, an arrangement nobody chose.

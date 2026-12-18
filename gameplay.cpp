@@ -13,6 +13,7 @@
 #include "imgui/imgui.h"
 
 #include <Windows.h>
+#include <cstdio>   // row 262 - snprintf for the stack row labels
 
 #include <string>
 
@@ -85,17 +86,15 @@ namespace Gameplay
 		ImGui::TextUnformatted(label);
 		ImGui::SameLine();
 
+		// Row 262 - one stack buffer per row: the std::string built and
+		// appended on every frame of every key-bind row.
 		const bool armed = (g_captureSlot == vk);
-		std::string text;
-		if (armed)
-			text = "press any key... (ESC)";
-		else if (*vk == 0)
-			text = zeroLabel;
-		else
-			text = Settings::KeyName(*vk);
-		text += id;
+		const char* base = armed ? "press any key... (ESC)"
+			: (*vk == 0 ? zeroLabel : Settings::KeyName(*vk));
+		char text[96];
+		snprintf(text, sizeof(text), "%s%s", base, id);
 
-		if (ImGui::Button(text.c_str(),
+		if (ImGui::Button(text,
 			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f))))
 		{
 			if (armed)
