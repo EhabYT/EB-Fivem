@@ -58,7 +58,9 @@ namespace Menus
 		ImGui::BeginChild(childId, ImVec2(width, ImGui::GetContentRegionAvail().y), ImGuiChildFlags_None);
 
 		ImGui::Text("%s", title);
-		Gui::Seperator(std::string("##") + childId + "_sep");
+		char sepId[64];   // row 262 - stack id, was a per-frame string concat
+		snprintf(sepId, sizeof(sepId), "##%s_sep", childId);
+		Gui::Seperator(sepId);
 
 		// Row 261 - the lists are ordered by the user's own run requests: most
 		// requested first, and equal counts keep the compiled order (stable
@@ -67,7 +69,12 @@ namespace Menus
 		// row shows its count, so the order is visible data instead of a
 		// guess.  `selected` keeps the *compiled* index - the rows move, the
 		// selection sticks to its name.
-		std::vector<int> order(items.size());
+		// Row 262 - one reused buffer for both lists: it keeps its capacity
+		// between frames and across calls, so the per-frame rebuild sorts in
+		// place instead of allocating a fresh vector every time.  (The sort
+		// itself is 10-15 ints; the allocation churn was the cost.)
+		static std::vector<int> order;
+		order.resize(items.size());
 		for (int i = 0; i < (int)items.size(); ++i)
 			order[i] = i;
 		std::stable_sort(order.begin(), order.end(), [&](int a, int b)
@@ -102,8 +109,9 @@ namespace Menus
 			// label is the widget id: the id changed with every selection, so
 			// the keyboard focus was dropped.  "###" keeps the id stable and
 			// stays out of the drawn text.
-			const std::string label = std::string("Run ") + items[selected] + "###run_menu";
-			if (Gui::PrimaryButton(label.c_str(),
+			char label[128];   // row 262 - stack label, was a per-frame concat
+			snprintf(label, sizeof(label), "Run %s###run_menu", items[selected]);
+			if (Gui::PrimaryButton(label,
 				ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(33.0f))))
 			{
 				// Row 261 - a run request is what orders these lists: count it

@@ -463,9 +463,11 @@ namespace Resources
 			// label is the widget id: the id changed with every selection, so
 			// the keyboard focus was dropped.  "###" keeps the id stable and
 			// stays out of the drawn text.
-			const std::string stopLabel = std::string("Stop ")
-				+ resources[selectedResource] + "###stop_resource";
-			if (ImGui::Button(stopLabel.c_str(), ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(33.0f))))
+			// Row 262 - stack label, same visible text and the same stable id.
+			char stopLabel[128];
+			snprintf(stopLabel, sizeof(stopLabel), "Stop %s###stop_resource",
+				resources[selectedResource]);
+			if (ImGui::Button(stopLabel, ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(33.0f))))
 			{
 				// UI: row 229 - the _cfx_internal special case refused with an error
 				// box that implied stopping works for other resources; the honest

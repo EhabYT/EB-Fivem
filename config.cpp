@@ -177,11 +177,15 @@ namespace Config
 		// gave the button a new id, so the keyboard focus and the hover state
 		// were dropped.  "###" keeps the id and hides the suffix from the
 		// drawn text (ImGui hashes the part behind the marker).
-		const std::string label = (g_capturing
-			? std::string("press any key... (ESC)")
-			: std::string("Toggle key:  ") + Settings::KeyName(Settings::Current.ToggleKey))
-			+ "###toggle_key_capture";
-		if (ImGui::Button(label.c_str(),
+		// Row 262 - stack label, same visible text and the same stable id;
+		// the string used to be composed with std::string every frame.
+		char label[96];
+		if (g_capturing)
+			snprintf(label, sizeof(label), "press any key... (ESC)###toggle_key_capture");
+		else
+			snprintf(label, sizeof(label), "Toggle key:  %s###toggle_key_capture",
+				Settings::KeyName(Settings::Current.ToggleKey));
+		if (ImGui::Button(label,
 			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f))))
 			g_capturing = !g_capturing;
 		if (g_capturing && ImGui::IsItemHovered())

@@ -1129,14 +1129,16 @@ elif TAB == "gameplay":
     #                 available."), the hint changes and every row below is
     #                 drawn through ImGui::BeginDisabled (colours dimmed).
     #   two children  BeginChild half width each: Aimbot + ESP on the left,
-    #                 Combat / Vehicle & Movement / Overlay on the right.
-    #                 Every column overflows the pane and scrolls - the
-    #                 frame shows the top of each column with a scrollbar.
+    #                 Combat / Player / Vehicle & Movement / World / Overlay
+    #                 on the right.  Every column overflows the pane and
+    #                 scrolls - the frame shows the top of each column with
+    #                 a scrollbar.
     #   rows          ToggleInt = Gui::Toggle track+label, KeyBindRow = text
     #                 label + button carrying the key name, ComboRow = text
     #                 label + combo frame, SliderRow = text label + slider
     #                 frame with the value string centred, ColorRow = text
-    #                 label + color chip.
+    #                 label + color chip, ActionRow = text label + full-width
+    #                 one-shot button (row 263).
     # ------------------------------------------------------------------
     TEXT_LH = FONT_SIZE
     C_DIS = RGBA(64, 109, 154)                       # ImGuiCol_TextDisabled
@@ -1225,6 +1227,10 @@ elif TAB == "gameplay":
         T(fx + FRAME_PAD_X, sy + (30 - FONT_SIZE) / 2, keytext, C_TEXT)
         return sy + 30 + ITEM_SPACING_Y
 
+    def gaction(x0, x1, sy, label, text):
+        """ActionRow (row 263): same layout as KeyBindRow, one-shot button."""
+        return gkeyrow(x0, x1, sy, label, text)
+
     def gcolor(x0, x1, sy, label, rgb):
         """ColorRow: text label left, ColorEdit3 chip at the row end."""
         T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
@@ -1278,7 +1284,7 @@ elif TAB == "gameplay":
     ly = gcolor(lx0, lx1, ly, "Visible colour", (120, 220, 130))
     ly = gcolor(lx0, lx1, ly, "Hidden colour", (230, 90, 90))
 
-    # --- right column: Combat / Vehicle & Movement / Overlay ------------
+    # --- right column: Combat / Player / Vehicle & Movement / World / Overlay
     ry = y + 4
     ry = gheading(rx0, ry, "Combat")
     ry = gsep(rx0, rx1, ry)
@@ -1288,6 +1294,31 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Godmode", False)
     ry = gtoggle(rx0, ry, "Vehicle invincibility", False)
     ry = gslider(rx0, rx1, ry, "Weapon damage", "100%", 0.0)
+    ry = gtoggle(rx0, ry, "Infinite ammo", True)
+    ry = gtoggle(rx0, ry, "Infinite clip", True)
+    ry = gtoggle(rx0, ry, "Explosive ammo", False)
+    ry = gtoggle(rx0, ry, "Fire ammo", False)
+    ry = gtoggle(rx0, ry, "Explosive melee", False)
+    ry = gslider(rx0, rx1, ry, "Melee damage", "300%", (300 - 100) / 900.0)
+    ry = gslider(rx0, rx1, ry, "Incoming damage", "50%", 50 / 200.0)
+    ry += ITEM_SPACING_Y
+    ry = gheading(rx0, ry, "Player")
+    ry = gsep(rx0, rx1, ry)
+    ry = gtoggle(rx0, ry, "Never wanted", True)
+    ry = gslider(rx0, rx1, ry, "Wanted level", "2", 2 / 5.0)
+    ry = gtoggle(rx0, ry, "Police ignore", False)
+    ry = gtoggle(rx0, ry, "Everyone ignore", False)
+    ry = gtoggle(rx0, ry, "Invisibility", False)
+    ry = gtoggle(rx0, ry, "No ragdoll", False)
+    ry = gtoggle(rx0, ry, "Never drown", False)
+    ry = gslider(rx0, rx1, ry, "Run speed", "150%", (150 - 100) / 200.0)
+    ry = gslider(rx0, rx1, ry, "Fast swim", "200%", (200 - 100) / 200.0)
+    ry = gtoggle(rx0, ry, "Infinite stamina", True)
+    ry = gtoggle(rx0, ry, "Auto revive", False)
+    ry = gaction(rx0, rx1, ry, "Restore health", "Heal")
+    ry = gaction(rx0, rx1, ry, "Restore armor", "Fill")
+    ry = gaction(rx0, rx1, ry, "Teleport forward", "Go")
+    ry = gaction(rx0, rx1, ry, "Teleport to waypoint", "Teleport")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Vehicle & Movement")
     ry = gsep(rx0, rx1, ry)
@@ -1296,6 +1327,17 @@ elif TAB == "gameplay":
     ry = gslider(rx0, rx1, ry, "Engine power", "0%", 0.0)
     ry = gtoggle(rx0, ry, "Super jump", False)
     ry = gtoggle(rx0, ry, "Seatbelt", False)
+    ry = gtoggle(rx0, ry, "Bulletproof tires", True)
+    ry = gtoggle(rx0, ry, "Invisible vehicle", False)
+    ry = gtoggle(rx0, ry, "Drift mode", True)
+    ry = gaction(rx0, rx1, ry, "Repair vehicle", "Repair")
+    ry = gaction(rx0, rx1, ry, "Clean vehicle", "Clean")
+    ry += ITEM_SPACING_Y
+    ry = gheading(rx0, ry, "World")
+    ry = gsep(rx0, rx1, ry)
+    ry = gslider(rx0, rx1, ry, "Time of day", "14 h", 14 / 23.0)
+    ry = gtoggle(rx0, ry, "Freeze time", True)
+    ry = gcombo(rx0, rx1, ry, "Weather", "Rain")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Overlay")
     ry = gsep(rx0, rx1, ry)
@@ -1303,6 +1345,8 @@ elif TAB == "gameplay":
     ry = gcombo(rx0, rx1, ry, "Crosshair style", "Dot")
     ry = gslider(rx0, rx1, ry, "Crosshair size", "6 px", (6 - 2) / 22.0)
     ry = gtoggle(rx0, ry, "Aim FOV circle", True)
+    ry = gtoggle(rx0, ry, "Night vision", False)
+    ry = gtoggle(rx0, ry, "Thermal vision", False)
 
     # BeginChild clips its content at the pane edge; the rows run past it on
     # both columns, which is what the scrollbars below stand for.
@@ -1324,10 +1368,21 @@ elif TAB == "gameplay":
               "Visible colour", "Hidden colour"):
         assert TW(s) + ITEM_SPACING_X + 40 <= lx1 - lx0, "left row clipped: " + s
     for s in ("Triggerbot", "Triggerbot: visible only", "Triggerbot: shot delay",
-              "Godmode", "Vehicle invincibility", "Weapon damage",
+              "Godmode", "Vehicle invincibility", "Weapon damage", "Infinite ammo",
+              "Infinite clip", "Explosive ammo", "Fire ammo", "Explosive melee",
+              "Melee damage", "Incoming damage",
+              "Player", "Never wanted", "Wanted level", "Police ignore",
+              "Everyone ignore", "Invisibility", "No ragdoll", "Never drown",
+              "Run speed", "Fast swim", "Infinite stamina", "Auto revive",
+              "Restore health", "Restore armor", "Teleport forward",
+              "Teleport to waypoint",
               "Speed boost key", "Boost speed", "Engine power", "Super jump",
-              "Seatbelt", "Crosshair", "Crosshair style", "Crosshair size",
-              "Aim FOV circle"):
+              "Seatbelt", "Bulletproof tires", "Invisible vehicle", "Drift mode",
+              "Repair vehicle", "Clean vehicle",
+              "World", "Time of day", "Freeze time", "Weather",
+              "Crosshair", "Crosshair style",
+              "Crosshair size", "Aim FOV circle", "Night vision",
+              "Thermal vision"):
         assert TW(s) + ITEM_SPACING_X + 40 <= rx1 - rx0, "right row clipped: " + s
 
 

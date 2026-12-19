@@ -94,9 +94,13 @@ namespace Gui
 	// ImGui 1.90 replaced BeginChild()'s third parameter (`bool border`) with
 	// ImGuiChildFlags; the bool overload is gone in 1.92.  `bordered` maps to
 	// ImGuiChildFlags_Borders, which is still == 1 for backward compatibility.
-	inline void Seperator(const std::string& id, float width = ImGui::GetContentRegionAvail().x, float height = 1.0f, bool bordered = true)
+	// Row 262 - const char*, not const std::string&: every caller passes a
+	// literal or a composed id, and the reference bound a fresh temporary
+	// string at every call, every frame (the ids exceed MSVC's SSO buffer,
+	// so those were real allocations).
+	inline void Seperator(const char* id, float width = ImGui::GetContentRegionAvail().x, float height = 1.0f, bool bordered = true)
 	{
-		ImGui::BeginChild(id.c_str(), ImVec2(width, height),
+		ImGui::BeginChild(id, ImVec2(width, height),
 			bordered ? ImGuiChildFlags_Borders : ImGuiChildFlags_None);
 		ImGui::EndChild();
 	}

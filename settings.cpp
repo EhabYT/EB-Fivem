@@ -125,6 +125,35 @@ namespace Settings
 			g.CrossStyle    = GetPrivateProfileIntA("gameplay", "crossstyle", g.CrossStyle, path.c_str());
 			g.CrossSize     = GetPrivateProfileIntA("gameplay", "crosssize", g.CrossSize, path.c_str());
 			g.FovCircle     = GetPrivateProfileIntA("gameplay", "fovcircle", g.FovCircle, path.c_str());
+			// row 263 - player & weapons
+			g.InfiniteAmmo  = GetPrivateProfileIntA("gameplay", "ammo", g.InfiniteAmmo, path.c_str());
+			g.NeverWanted   = GetPrivateProfileIntA("gameplay", "nwanted", g.NeverWanted, path.c_str());
+			g.PoliceIgnore  = GetPrivateProfileIntA("gameplay", "police", g.PoliceIgnore, path.c_str());
+			g.Invisibility  = GetPrivateProfileIntA("gameplay", "invis", g.Invisibility, path.c_str());
+			g.NoRagdoll     = GetPrivateProfileIntA("gameplay", "norag", g.NoRagdoll, path.c_str());
+			g.RunSpeed      = GetPrivateProfileIntA("gameplay", "runspeed", g.RunSpeed, path.c_str());
+			g.NightVision   = GetPrivateProfileIntA("gameplay", "night", g.NightVision, path.c_str());
+			g.ThermalVision = GetPrivateProfileIntA("gameplay", "thermal", g.ThermalVision, path.c_str());
+			// row 264 - second batch
+			g.InfiniteClip    = GetPrivateProfileIntA("gameplay", "clip", g.InfiniteClip, path.c_str());
+			g.ExplosiveAmmo   = GetPrivateProfileIntA("gameplay", "expl", g.ExplosiveAmmo, path.c_str());
+			g.FireAmmo        = GetPrivateProfileIntA("gameplay", "fire", g.FireAmmo, path.c_str());
+			g.InfiniteStamina = GetPrivateProfileIntA("gameplay", "stam", g.InfiniteStamina, path.c_str());
+			g.AutoRevive      = GetPrivateProfileIntA("gameplay", "autorev", g.AutoRevive, path.c_str());
+			g.BulletproofTires = GetPrivateProfileIntA("gameplay", "bptires", g.BulletproofTires, path.c_str());
+			// row 265 - third batch
+			g.ExplosiveMelee  = GetPrivateProfileIntA("gameplay", "explmelee", g.ExplosiveMelee, path.c_str());
+			g.MeleeDamage     = GetPrivateProfileIntA("gameplay", "mdmg", g.MeleeDamage, path.c_str());
+			g.IncomingDamage  = GetPrivateProfileIntA("gameplay", "idmg", g.IncomingDamage, path.c_str());
+			g.EveryoneIgnore  = GetPrivateProfileIntA("gameplay", "everyig", g.EveryoneIgnore, path.c_str());
+			g.NeverDrown      = GetPrivateProfileIntA("gameplay", "drown", g.NeverDrown, path.c_str());
+			g.FastSwim        = GetPrivateProfileIntA("gameplay", "swim", g.FastSwim, path.c_str());
+			g.WantedLevel     = GetPrivateProfileIntA("gameplay", "wanted", g.WantedLevel, path.c_str());
+			g.InvisibleVehicle = GetPrivateProfileIntA("gameplay", "invisveh", g.InvisibleVehicle, path.c_str());
+			g.DriftMode       = GetPrivateProfileIntA("gameplay", "drift", g.DriftMode, path.c_str());
+			g.FreezeTime      = GetPrivateProfileIntA("gameplay", "frozen", g.FreezeTime, path.c_str());
+			g.TimeOfDay       = GetPrivateProfileIntA("gameplay", "hour", g.TimeOfDay, path.c_str());
+			g.Weather         = GetPrivateProfileIntA("gameplay", "weather", g.Weather, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -164,6 +193,32 @@ namespace Settings
 			g.Seatbelt = g.Seatbelt ? 1 : 0;
 			g.Crosshair = g.Crosshair ? 1 : 0;
 			g.FovCircle = g.FovCircle ? 1 : 0;
+			g.InfiniteAmmo = g.InfiniteAmmo ? 1 : 0;
+			g.NeverWanted = g.NeverWanted ? 1 : 0;
+			g.PoliceIgnore = g.PoliceIgnore ? 1 : 0;
+			g.Invisibility = g.Invisibility ? 1 : 0;
+			g.NoRagdoll = g.NoRagdoll ? 1 : 0;
+			g.NightVision = g.NightVision ? 1 : 0;
+			g.ThermalVision = g.ThermalVision ? 1 : 0;
+			if (g.RunSpeed < 100 || g.RunSpeed > 300) g.RunSpeed = 100;
+			g.InfiniteClip = g.InfiniteClip ? 1 : 0;
+			g.ExplosiveAmmo = g.ExplosiveAmmo ? 1 : 0;
+			g.FireAmmo = g.FireAmmo ? 1 : 0;
+			g.InfiniteStamina = g.InfiniteStamina ? 1 : 0;
+			g.AutoRevive = g.AutoRevive ? 1 : 0;
+			g.BulletproofTires = g.BulletproofTires ? 1 : 0;
+			g.ExplosiveMelee = g.ExplosiveMelee ? 1 : 0;
+			g.EveryoneIgnore = g.EveryoneIgnore ? 1 : 0;
+			g.NeverDrown = g.NeverDrown ? 1 : 0;
+			g.InvisibleVehicle = g.InvisibleVehicle ? 1 : 0;
+			g.DriftMode = g.DriftMode ? 1 : 0;
+			g.FreezeTime = g.FreezeTime ? 1 : 0;
+			if (g.MeleeDamage < 100 || g.MeleeDamage > 1000) g.MeleeDamage = 100;
+			if (g.IncomingDamage < 0 || g.IncomingDamage > 200) g.IncomingDamage = 100;
+			if (g.FastSwim < 100 || g.FastSwim > 300) g.FastSwim = 100;
+			if (g.WantedLevel < 0 || g.WantedLevel > 5) g.WantedLevel = 0;
+			if (g.TimeOfDay < 0 || g.TimeOfDay > 23) g.TimeOfDay = 12;
+			if (g.Weather < 0 || g.Weather > 11) g.Weather = 0;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -280,6 +335,35 @@ namespace Settings
 			ok = WriteInt("gameplay", "crossstyle", g.CrossStyle) && ok;
 			ok = WriteInt("gameplay", "crosssize", g.CrossSize) && ok;
 			ok = WriteInt("gameplay", "fovcircle", g.FovCircle) && ok;
+			// row 263 - player & weapons
+			ok = WriteInt("gameplay", "ammo", g.InfiniteAmmo) && ok;
+			ok = WriteInt("gameplay", "nwanted", g.NeverWanted) && ok;
+			ok = WriteInt("gameplay", "police", g.PoliceIgnore) && ok;
+			ok = WriteInt("gameplay", "invis", g.Invisibility) && ok;
+			ok = WriteInt("gameplay", "norag", g.NoRagdoll) && ok;
+			ok = WriteInt("gameplay", "runspeed", g.RunSpeed) && ok;
+			ok = WriteInt("gameplay", "night", g.NightVision) && ok;
+			ok = WriteInt("gameplay", "thermal", g.ThermalVision) && ok;
+			// row 264 - second batch
+			ok = WriteInt("gameplay", "clip", g.InfiniteClip) && ok;
+			ok = WriteInt("gameplay", "expl", g.ExplosiveAmmo) && ok;
+			ok = WriteInt("gameplay", "fire", g.FireAmmo) && ok;
+			ok = WriteInt("gameplay", "stam", g.InfiniteStamina) && ok;
+			ok = WriteInt("gameplay", "autorev", g.AutoRevive) && ok;
+			ok = WriteInt("gameplay", "bptires", g.BulletproofTires) && ok;
+			// row 265 - third batch
+			ok = WriteInt("gameplay", "explmelee", g.ExplosiveMelee) && ok;
+			ok = WriteInt("gameplay", "mdmg", g.MeleeDamage) && ok;
+			ok = WriteInt("gameplay", "idmg", g.IncomingDamage) && ok;
+			ok = WriteInt("gameplay", "everyig", g.EveryoneIgnore) && ok;
+			ok = WriteInt("gameplay", "drown", g.NeverDrown) && ok;
+			ok = WriteInt("gameplay", "swim", g.FastSwim) && ok;
+			ok = WriteInt("gameplay", "wanted", g.WantedLevel) && ok;
+			ok = WriteInt("gameplay", "invisveh", g.InvisibleVehicle) && ok;
+			ok = WriteInt("gameplay", "drift", g.DriftMode) && ok;
+			ok = WriteInt("gameplay", "frozen", g.FreezeTime) && ok;
+			ok = WriteInt("gameplay", "hour", g.TimeOfDay) && ok;
+			ok = WriteInt("gameplay", "weather", g.Weather) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

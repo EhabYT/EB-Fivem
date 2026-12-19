@@ -104,6 +104,48 @@ namespace Game
 	static const uint64_t HASH_SET_GAMEPLAY_CAM_RAW_YAW         = 0x103991D4A307D472ULL;
 	static const uint64_t HASH_WORLD3D_TO_SCREEN2D              = 0x34E82F05DF2974F5ULL;
 
+	// Row 263 - gameplay additions.  Every hash verified against
+	// alloc8or/gta5-nativedb-data AND citizenfx/natives (both lists agree).
+	static const uint64_t HASH_GET_SELECTED_PED_WEAPON         = 0x0A6DB4965674D243ULL;
+	static const uint64_t HASH_SET_PED_INFINITE_AMMO           = 0x3EDCB0505123623BULL;
+	static const uint64_t HASH_SET_MAX_WANTED_LEVEL            = 0xAA5F02DB48D704B9ULL;
+	static const uint64_t HASH_SET_PLAYER_WANTED_LEVEL         = 0x39FF19C64EF7DA5BULL;
+	static const uint64_t HASH_SET_POLICE_IGNORE_PLAYER        = 0x32C62AA929C2DA6AULL;
+	static const uint64_t HASH_SET_RUN_SPRINT_MULT_FOR_PLAYER  = 0x6DB47AA77FD94E09ULL;
+	static const uint64_t HASH_SET_ENTITY_VISIBLE              = 0xEA1C610A04DB6BBBULL;
+	static const uint64_t HASH_SET_PED_CAN_RAGDOLL             = 0xB128377056A54E2AULL;
+	static const uint64_t HASH_SET_ENTITY_COORDS               = 0x06843DA7060A026BULL;
+	static const uint64_t HASH_SET_VEHICLE_FIXED               = 0x115722B1B9C14C1CULL;
+	static const uint64_t HASH_GET_FIRST_BLIP_INFO_ID          = 0x1BEDE233E6CD2A1FULL;
+	static const uint64_t HASH_GET_BLIP_INFO_ID_COORD          = 0xFA7C7F0AADF25D09ULL;
+	static const uint64_t HASH_SET_NIGHTVISION                 = 0x18F621F7A5B1F85DULL;
+	static const uint64_t HASH_SET_SEETHROUGH                  = 0x7E08924259E08CE0ULL;
+
+	// Row 264 - second batch.  Same dual-source verification as row 263.
+	static const uint64_t HASH_SET_PED_INFINITE_AMMO_CLIP      = 0x183DADC6AA953186ULL;
+	static const uint64_t HASH_SET_EXPLOSIVE_AMMO_THIS_FRAME   = 0xA66C71C98D5F2CFBULL;
+	static const uint64_t HASH_SET_FIRE_AMMO_THIS_FRAME        = 0x11879CDD803D30F4ULL;
+	static const uint64_t HASH_RESTORE_PLAYER_STAMINA          = 0xA352C1B864CAFD33ULL;
+	static const uint64_t HASH_RESURRECT_PED                   = 0x71BC8E838B9C6035ULL;
+	static const uint64_t HASH_SET_ENTITY_HEALTH               = 0x6B76DC1F3AE6E6A3ULL;
+	static const uint64_t HASH_SET_PED_ARMOUR                  = 0xCEA04D83135264CCULL;
+	static const uint64_t HASH_GET_ENTITY_FORWARD_VECTOR       = 0x0A794A5A57F8DF91ULL;
+	static const uint64_t HASH_SET_VEHICLE_TYRES_CAN_BURST     = 0xEB9DC3C7D8596C46ULL;
+	static const uint64_t HASH_SET_VEHICLE_DIRT_LEVEL          = 0x79D3B596FE44EE8BULL;
+
+	// Row 265 - third batch.  Same dual-source verification as before.
+	static const uint64_t HASH_SET_EXPLOSIVE_MELEE_THIS_FRAME  = 0xFF1BED81BFDC0FE0ULL;
+	static const uint64_t HASH_SET_PLAYER_MELEE_WPN_DMG_MOD    = 0x4A3DC7ECCC321032ULL;
+	static const uint64_t HASH_SET_PLAYER_WEAPON_DEFENSE_MOD   = 0x2D83BC011CA14A3CULL;
+	static const uint64_t HASH_SET_EVERYONE_IGNORE_PLAYER      = 0x8EEDA153AD141BA4ULL;
+	static const uint64_t HASH_SET_PED_DIES_IN_WATER           = 0x56CEF0AC79073BDEULL;
+	static const uint64_t HASH_SET_SWIM_MULT_FOR_PLAYER        = 0xA91C6F0FF7D16A13ULL;
+	static const uint64_t HASH_SET_PLAYER_WANTED_LEVEL_NOW     = 0xE0A7D1E497FFCD6FULL;
+	static const uint64_t HASH_SET_VEHICLE_REDUCE_GRIP         = 0x222FF6A823D122E2ULL;
+	static const uint64_t HASH_SET_CLOCK_TIME                  = 0x47C3B5848C3E45D8ULL;
+	static const uint64_t HASH_SET_WEATHER_TYPE_NOW_PERSIST    = 0xED712CA327900C8AULL;
+	static const uint64_t HASH_CLEAR_WEATHER_TYPE_PERSIST      = 0xCCC39339BEF76CF5ULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -855,5 +897,292 @@ namespace Game
 		CallCtx c;
 		c.PushF(yaw);
 		CallRaw(HASH_SET_GAMEPLAY_CAM_RAW_YAW, c);
+	}
+
+	// ---- row 263: gameplay additions ---------------------------------
+
+	uint64_t GetSelectedPedWeapon(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		return CallRaw(HASH_GET_SELECTED_PED_WEAPON, c) ? c.ResultU64() : 0;
+	}
+
+	void SetPedInfiniteAmmo(int ped, bool toggle, uint64_t weaponHash)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		c.PushU(weaponHash);
+		CallRaw(HASH_SET_PED_INFINITE_AMMO, c);
+	}
+
+	void SetMaxWantedLevel(int maxWantedLevel)
+	{
+		CallCtx c;
+		c.PushI(maxWantedLevel);
+		CallRaw(HASH_SET_MAX_WANTED_LEVEL, c);
+	}
+
+	void SetPlayerWantedLevel(int player, int level, bool disableNoMission)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(level);
+		c.PushI(disableNoMission ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_WANTED_LEVEL, c);
+	}
+
+	void SetPoliceIgnorePlayer(int player, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_POLICE_IGNORE_PLAYER, c);
+	}
+
+	void SetRunSprintMultiplierForPlayer(int player, float multiplier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_RUN_SPRINT_MULT_FOR_PLAYER, c);
+	}
+
+	void SetEntityVisible(int entity, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(toggle ? 1 : 0);
+		c.PushI(0);   // BOOL p2 - unused in every documented call
+		CallRaw(HASH_SET_ENTITY_VISIBLE, c);
+	}
+
+	void SetPedCanRagdoll(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_CAN_RAGDOLL, c);
+	}
+
+	void SetEntityCoords(int entity, float x, float y, float z)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushI(0);   // BOOL xAxis
+		c.PushI(0);   // BOOL yAxis
+		c.PushI(0);   // BOOL zAxis
+		c.PushI(0);   // BOOL clearArea
+		CallRaw(HASH_SET_ENTITY_COORDS, c);
+	}
+
+	void SetVehicleFixed(int vehicle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		CallRaw(HASH_SET_VEHICLE_FIXED, c);
+	}
+
+	int GetFirstBlipInfoId(int blipSprite)
+	{
+		CallCtx c;
+		c.PushI(blipSprite);
+		return CallRaw(HASH_GET_FIRST_BLIP_INFO_ID, c) ? c.ResultI32() : 0;
+	}
+
+	Vec3 GetBlipInfoIdCoord(int blip)
+	{
+		CallCtx c;
+		c.PushI(blip);
+		return InvokeVec(HASH_GET_BLIP_INFO_ID_COORD, c);
+	}
+
+	void SetNightvision(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_NIGHTVISION, c);
+	}
+
+	void SetSeethrough(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_SEETHROUGH, c);
+	}
+
+	// ---- row 264: second batch --------------------------------------
+
+	void SetPedInfiniteAmmoClip(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_INFINITE_AMMO_CLIP, c);
+	}
+
+	void SetExplosiveAmmoThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_EXPLOSIVE_AMMO_THIS_FRAME, c);
+	}
+
+	void SetFireAmmoThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_FIRE_AMMO_THIS_FRAME, c);
+	}
+
+	void RestorePlayerStamina(int player, float percentage)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(percentage);
+		CallRaw(HASH_RESTORE_PLAYER_STAMINA, c);
+	}
+
+	void ResurrectPed(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		CallRaw(HASH_RESURRECT_PED, c);
+	}
+
+	void SetEntityHealth(int entity, int health)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(health);
+		// alloc8or lists two trailing args (instigator, weaponType) the CFX
+		// docs omit; pushing zeros satisfies both signatures (extras are
+		// ignored by the invoker, missing args would not be).
+		c.PushI(0);
+		c.PushU(0);
+		CallRaw(HASH_SET_ENTITY_HEALTH, c);
+	}
+
+	void SetPedArmour(int ped, int amount)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(amount);
+		CallRaw(HASH_SET_PED_ARMOUR, c);
+	}
+
+	Vec3 GetEntityForwardVector(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return InvokeVec(HASH_GET_ENTITY_FORWARD_VECTOR, c);
+	}
+
+	void SetVehicleTyresCanBurst(int vehicle, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_VEHICLE_TYRES_CAN_BURST, c);
+	}
+
+	void SetVehicleDirtLevel(int vehicle, float dirtLevel)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushF(dirtLevel);
+		CallRaw(HASH_SET_VEHICLE_DIRT_LEVEL, c);
+	}
+
+	// ---- row 265: third batch ---------------------------------------
+
+	void SetExplosiveMeleeThisFrame(int player)
+	{
+		CallCtx c;
+		c.PushI(player);
+		CallRaw(HASH_SET_EXPLOSIVE_MELEE_THIS_FRAME, c);
+	}
+
+	void SetPlayerMeleeWeaponDamageModifier(int player, float modifier, bool p2)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		c.PushI(p2 ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_MELEE_WPN_DMG_MOD, c);
+	}
+
+	void SetPlayerWeaponDefenseModifier(int player, float modifier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		CallRaw(HASH_SET_PLAYER_WEAPON_DEFENSE_MOD, c);
+	}
+
+	void SetEveryoneIgnorePlayer(int player, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_EVERYONE_IGNORE_PLAYER, c);
+	}
+
+	void SetPedDiesInWater(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_DIES_IN_WATER, c);
+	}
+
+	void SetSwimMultiplierForPlayer(int player, float multiplier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_SWIM_MULT_FOR_PLAYER, c);
+	}
+
+	void SetPlayerWantedLevelNow(int player, bool p1)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushI(p1 ? 1 : 0);
+		CallRaw(HASH_SET_PLAYER_WANTED_LEVEL_NOW, c);
+	}
+
+	void SetVehicleReduceGrip(int vehicle, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_VEHICLE_REDUCE_GRIP, c);
+	}
+
+	void SetClockTime(int hour, int minute, int second)
+	{
+		CallCtx c;
+		c.PushI(hour);
+		c.PushI(minute);
+		c.PushI(second);
+		CallRaw(HASH_SET_CLOCK_TIME, c);
+	}
+
+	void SetWeatherTypeNowPersist(const char* weatherType)
+	{
+		CallCtx c;
+		c.PushP((void*)weatherType);
+		CallRaw(HASH_SET_WEATHER_TYPE_NOW_PERSIST, c);
+	}
+
+	void ClearWeatherTypePersist()
+	{
+		CallCtx c;
+		CallRaw(HASH_CLEAR_WEATHER_TYPE_PERSIST, c);
 	}
 }

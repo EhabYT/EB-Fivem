@@ -9,10 +9,12 @@
 #include "menu.h"
 #include "menu_style.h"
 #include "settings.h"
+#include "toasts.h"   // row 263 - action feedback on the new buttons
 
 #include "imgui/imgui.h"
 
 #include <Windows.h>
+#include <cstdio>   // row 262 - snprintf for the stack row labels
 
 #include <string>
 
@@ -85,17 +87,15 @@ namespace Gameplay
 		ImGui::TextUnformatted(label);
 		ImGui::SameLine();
 
+		// Row 262 - one stack buffer per row: the std::string built and
+		// appended on every frame of every key-bind row.
 		const bool armed = (g_captureSlot == vk);
-		std::string text;
-		if (armed)
-			text = "press any key... (ESC)";
-		else if (*vk == 0)
-			text = zeroLabel;
-		else
-			text = Settings::KeyName(*vk);
-		text += id;
+		const char* base = armed ? "press any key... (ESC)"
+			: (*vk == 0 ? zeroLabel : Settings::KeyName(*vk));
+		char text[96];
+		snprintf(text, sizeof(text), "%s%s", base, id);
 
-		if (ImGui::Button(text.c_str(),
+		if (ImGui::Button(text,
 			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f))))
 		{
 			if (armed)
@@ -136,6 +136,22 @@ namespace Gameplay
 			const int b = (int)(col[2] * 255.0f + 0.5f);
 			*rgb = (r << 16) | (g << 8) | b;
 		}
+	}
+
+	// Row 263 - a one-shot action button: label left, button right carrying
+	// its own stable id (the row-257 rule).
+	static bool ActionRow(const char* label, const char* text, const char* id, const char* tip)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+		char btn[96];
+		snprintf(btn, sizeof(btn), "%s%s", text, id);
+		const bool clicked = ImGui::Button(btn,
+			ImVec2(ImGui::GetContentRegionAvail().x, Settings::Px(30.0f)));
+		if (tip && ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", tip);
+		return clicked;
 	}
 
 	// ------------------------------------------------------------------
@@ -321,6 +337,122 @@ namespace Gameplay
 			if (ToggleInt("Vehicle invincibility", &gp.VehicleGod)) Settings::Save();
 			if (SliderRow("Weapon damage", "###gp_dmg", &gp.WeaponDamage, 100, 1000, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Infinite ammo", &gp.InfiniteAmmo,
+				"The weapon in hand never runs out.")) Settings::Save();
+			if (ToggleInt("Infinite clip", &gp.InfiniteClip,
+				"The magazine never runs out - no reloads.")) Settings::Save();
+			if (ToggleInt("Explosive ammo", &gp.ExplosiveAmmo,
+				"Shots explode on impact while this is on.")) Settings::Save();
+			if (ToggleInt("Fire ammo", &gp.FireAmmo,
+				"Shots set what they hit on fire while this is on.")) Settings::Save();
+			if (ToggleInt("Explosive melee", &gp.ExplosiveMelee,
+				"Melee hits explode while this is on.")) Settings::Save();
+			if (SliderRow("Melee damage", "###gp_mdmg", &gp.MeleeDamage, 100, 1000, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Incoming damage", "###gp_idmg", &gp.IncomingDamage, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+
+			ImGui::Spacing();
+			Gui::SectionTitle("Player", "##gp_seperator_player");
+			if (ToggleInt("Never wanted", &gp.NeverWanted,
+				"Wanted level stays at zero; the stock ceiling (5) returns when this goes off."))
+			{
+				Settings::Save();
+				Activity::Push(gp.NeverWanted ? "Gameplay: never wanted on." : "Gameplay: never wanted off.");
+			}
+			if (SliderRow("Wanted level", "###gp_wanted", &gp.WantedLevel, 0, 5, "%.0f"))
+			{
+				Features::SetWantedLevel(gp.WantedLevel);   // applies while dragging
+				if (ImGui::IsItemDeactivatedAfterEdit())
+				{
+					Settings::Save();
+					char msg[64];
+					snprintf(msg, sizeof(msg), "Gameplay: wanted level set to %d.", gp.WantedLevel);
+					Activity::Push(msg);
+				}
+			}
+			if (ToggleInt("Police ignore", &gp.PoliceIgnore)) Settings::Save();
+			if (ToggleInt("Everyone ignore", &gp.EveryoneIgnore,
+				"Everyone - not just the police - pretends you are not there."))
+				Settings::Save();
+			if (ToggleInt("Invisibility", &gp.Invisibility,
+				"Your ped is not drawn - to you or anyone else.")) Settings::Save();
+			if (ToggleInt("No ragdoll", &gp.NoRagdoll)) Settings::Save();
+			if (ToggleInt("Never drown", &gp.NeverDrown,
+				"You do not run out of breath or die underwater.")) Settings::Save();
+			if (SliderRow("Run speed", "###gp_runspeed", &gp.RunSpeed, 100, 300, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Fast swim", "###gp_swim", &gp.FastSwim, 100, 300, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ToggleInt("Infinite stamina", &gp.InfiniteStamina,
+				"Stamina stays full while this is on.")) Settings::Save();
+			if (ToggleInt("Auto revive", &gp.AutoRevive,
+				"Brings you back to full health when you die - where you fell."))
+				Settings::Save();
+			if (ActionRow("Restore health", "Heal", "###gp_heal",
+				"Sets your health back to maximum."))
+			{
+				switch (Features::Heal())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: health restored.");
+					Toasts::Push(Toasts::Success, "Health restored.");
+					break;
+				default:
+					Activity::Push("Gameplay: heal refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Restore armor", "Fill", "###gp_armor",
+				"Sets your armour to 100."))
+			{
+				switch (Features::FillArmor())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: armor filled.");
+					Toasts::Push(Toasts::Success, "Armor filled.");
+					break;
+				default:
+					Activity::Push("Gameplay: armor refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Teleport forward", "Go", "###gp_tpforward",
+				"Moves you 10 metres in the direction you face."))
+			{
+				switch (Features::TeleportForward())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: teleported 10 m forward.");
+					Toasts::Push(Toasts::Success, "Teleported 10 m forward.");
+					break;
+				default:
+					Activity::Push("Gameplay: teleport refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Teleport to waypoint", "Teleport", "###gp_tpwp",
+				"Moves you to the waypoint on the map."))
+			{
+				switch (Features::TeleportToWaypoint())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: teleported to the map waypoint.");
+					Toasts::Push(Toasts::Success, "Teleported to the map waypoint.");
+					break;
+				case Features::ActionResult::NoWaypoint:
+					Activity::Push("Gameplay: teleport refused - no waypoint on the map.");
+					Toasts::Push(Toasts::Warn, "No waypoint set on the map.");
+					break;
+				default:
+					Activity::Push("Gameplay: teleport refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Vehicle & Movement", "##gp_seperator_veh");
@@ -334,6 +466,81 @@ namespace Gameplay
 			if (ToggleInt("Seatbelt", &gp.Seatbelt,
 				"Stay in the vehicle through collisions and hard stops."))
 				Settings::Save();
+			if (ToggleInt("Bulletproof tires", &gp.BulletproofTires,
+				"Tyres do not burst on the vehicle you are in.")) Settings::Save();
+			if (ToggleInt("Invisible vehicle", &gp.InvisibleVehicle,
+				"The vehicle you are in is not drawn.")) Settings::Save();
+			if (ToggleInt("Drift mode", &gp.DriftMode,
+				"Less grip - the vehicle slides like it is on ice.")) Settings::Save();
+			if (ActionRow("Repair vehicle", "Repair", "###gp_repair",
+				"Restores body, engine and wheels of the vehicle you are in."))
+			{
+				switch (Features::RepairVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle repaired.");
+					Toasts::Push(Toasts::Success, "Vehicle repaired.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: repair refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to repair.");
+					break;
+				default:
+					Activity::Push("Gameplay: repair refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Clean vehicle", "Clean", "###gp_clean",
+				"Removes the dirt layer of the vehicle you are in."))
+			{
+				switch (Features::CleanVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle cleaned.");
+					Toasts::Push(Toasts::Success, "Vehicle cleaned.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: clean refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to clean.");
+					break;
+				default:
+					Activity::Push("Gameplay: clean refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+
+			ImGui::Spacing();
+			Gui::SectionTitle("World", "##gp_seperator_world");
+			if (SliderRow("Time of day", "###gp_hour", &gp.TimeOfDay, 0, 23, "%.0f h"))
+			{
+				Features::SetTimeOfDay(gp.TimeOfDay);   // applies while dragging
+				if (ImGui::IsItemDeactivatedAfterEdit())
+					Settings::Save();
+			}
+			if (ToggleInt("Freeze time", &gp.FreezeTime,
+				"Holds the clock at the hour above.")) Settings::Save();
+			{
+				static const char* kWeatherLabels[12] = { nullptr };
+				if (!kWeatherLabels[0])
+					for (int i = 0; i <= Features::WeatherCount(); ++i)
+						kWeatherLabels[i] = Features::WeatherLabel(i);
+				if (ComboRow("Weather", "###gp_weather", &gp.Weather,
+					kWeatherLabels, Features::WeatherCount() + 1))
+				{
+					Settings::Save();
+					if (gp.Weather == 0)
+						Activity::Push("Gameplay: weather back to automatic.");
+					else
+					{
+						char msg[96];
+						snprintf(msg, sizeof(msg), "Gameplay: weather set to %s.",
+							Features::WeatherLabel(gp.Weather));
+						Activity::Push(msg);
+					}
+				}
+			}
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Overlay", "##gp_seperator_ovl");
@@ -348,6 +555,8 @@ namespace Gameplay
 			if (ToggleInt("Aim FOV circle", &gp.FovCircle,
 				"Draws the same FOV limit the aimbot filters against."))
 				Settings::Save();
+			if (ToggleInt("Night vision", &gp.NightVision)) Settings::Save();
+			if (ToggleInt("Thermal vision", &gp.ThermalVision)) Settings::Save();
 		}
 		ImGui::EndChild();
 

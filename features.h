@@ -8,10 +8,41 @@
 //   godmode             - player + ped invincibility, re-asserted per frame
 //   vehicle invincible  - the current vehicle takes no damage
 //   weapon damage       - damage multiplier (100% = stock)
+//   infinite ammo       - the selected weapon never runs out (row 263)
+//   never wanted        - wanted level held at zero (row 263)
+//   police ignore       - the police pretend the player does not exist (row 263)
+//   invisibility        - the player ped is not drawn (row 263)
+//   no ragdoll          - collisions never ragdoll the ped (row 263)
+//   run speed           - sprint speed multiplier, 100% = stock (row 263)
 //   speed boost         - hold a key to push the vehicle to a set speed
 //   engine power        - engine power multiplier while in a vehicle
 //   super jump          - SET_SUPER_JUMP_THIS_FRAME while toggled on
 //   seatbelt            - stay in the vehicle through collisions
+//   night / thermal     - SET_NIGHTVISION / SET_SEETHROUGH overlays (row 263)
+//   repair vehicle      - one-shot SET_VEHICLE_FIXED (row 263)
+//   teleport to waypoint - one-shot move to the map waypoint blip (row 263)
+//   infinite clip       - the weapon never reloads (row 264)
+//   explosive / fire ammo - SET_EXPLOSIVE_AMMO_THIS_FRAME / SET_FIRE_AMMO_THIS_FRAME
+//                         re-asserted per frame; both expire on their own
+//                         when the switch goes off (row 264)
+//   infinite stamina    - RESTORE_PLAYER_STAMINA re-asserted per frame (row 264)
+//   auto revive         - RESURRECT_PED + full health when the ped dies (row 264)
+//   bulletproof tyres   - SET_VEHICLE_TYRES_CAN_BURST off while in a vehicle (row 264)
+//   heal / armor        - one-shot health to max / armour to 100 (row 264)
+//   teleport forward    - one-shot 10 m along the facing direction (row 264)
+//   clean vehicle       - one-shot SET_VEHICLE_DIRT_LEVEL 0 (row 264)
+//   explosive melee     - SET_EXPLOSIVE_MELEE_THIS_FRAME re-asserted (row 265)
+//   melee damage        - melee damage multiplier, 100% = stock (row 265)
+//   incoming damage     - weapon defense multiplier, 100% = stock (row 265)
+//   everyone ignore     - not just the police: nobody reacts (row 265)
+//   never drown         - SET_PED_DIES_IN_WATER off, restored on disable (row 265)
+//   fast swim           - swim speed multiplier, 100% = stock (row 265)
+//   wanted level        - one-shot set 0-5 via SET_PLAYER_WANTED_LEVEL_NOW (row 265)
+//   invisible vehicle   - the vehicle you are in is not drawn (row 265)
+//   drift mode          - SET_VEHICLE_REDUCE_GRIP, restored on disable (row 265)
+//   time of day / freeze - SET_CLOCK_TIME one-shot, re-asserted when frozen (row 265)
+//   weather             - SET_WEATHER_TYPE_NOW_PERSIST per frame while set;
+//                         CLEAR_WEATHER_TYPE_PERSIST when back to auto (row 265)
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -23,4 +54,30 @@ namespace Features
 	// aim-sensitive parts (triggerbot, speed boost) additionally require the
 	// game window to be foreground and the menu closed.
 	void Tick();
+
+	// One-shot actions behind the tab's buttons (row 263).  They run one
+	// native call and answer for themselves - the caller turns the result
+	// into activity and toast feedback.
+	enum class ActionResult
+	{
+		Ok,
+		NoBridge,     // bridge not connected
+		NoVehicle,    // repair: the player is on foot
+		NoWaypoint,   // teleport: the map carries no waypoint blip
+	};
+	ActionResult RepairVehicle();
+	ActionResult TeleportToWaypoint();
+	ActionResult Heal();            // row 264
+	ActionResult FillArmor();       // row 264
+	ActionResult TeleportForward(); // row 264
+	ActionResult CleanVehicle();    // row 264
+	ActionResult SetWantedLevel(int level);  // row 265
+	ActionResult SetTimeOfDay(int hour);     // row 265
+
+	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
+	// are the weather types the game documents.  Label for the UI, native
+	// name for the call - one table, one length.
+	int          WeatherCount();               // N (without the Auto entry)
+	const char*  WeatherLabel(int index);      // 0 = "Auto"
+	const char*  WeatherNativeName(int index); // 0 = "" (auto)
 }

@@ -567,19 +567,41 @@ namespace Executor
 
 		// Status line: the editor widget shows neither cursor position nor
 		// document size, so a 400-line paste looked identical to an empty buffer.
+		// Row 262 - one stack buffer with clamped appends: the std::string
+		// version allocated on every append every frame, and BaseName copied
+		// the file name again.  The basename below is the same
+		// last-separator scan BaseName does, by pointer.  (The selected-text
+		// length still measures through the editor's temporary string - one
+		// allocation, and only while a selection exists.)
 		const TextEditor::Coordinates cur = editor.GetCursorPosition();
-		char status[96];
-		snprintf(status, sizeof(status), "Ln %d, Col %d  |  %d lines  |  Lua%s",
+		char statusLine[256];
+		int n = snprintf(statusLine, sizeof(statusLine), "Ln %d, Col %d  |  %d lines  |  Lua%s",
 			cur.mLine + 1, cur.mColumn + 1, editor.GetTotalLines(),
 			editor.IsReadOnly() ? "  |  read-only" : "");
-		std::string statusLine = status;
+		if (n < 0)
+			n = 0;
+		if (n > (int)sizeof(statusLine) - 1)
+			n = (int)sizeof(statusLine) - 1;
 		if (!g_lastFile.empty())
-			statusLine += "  |  file: " + BaseName(g_lastFile);
+		{
+			const char* base = g_lastFile.c_str();
+			for (const char* p = base; *p; ++p)
+				if (*p == '\\' || *p == '/')
+					base = p + 1;
+			n += snprintf(statusLine + n, sizeof(statusLine) - (size_t)n, "  |  file: %s", base);
+			if (n > (int)sizeof(statusLine) - 1)
+				n = (int)sizeof(statusLine) - 1;
+		}
 		if (dirty)
-			statusLine += "  |  modified";
+		{
+			n += snprintf(statusLine + n, sizeof(statusLine) - (size_t)n, "  |  modified");
+			if (n > (int)sizeof(statusLine) - 1)
+				n = (int)sizeof(statusLine) - 1;
+		}
 		if (editor.HasSelection())
-			statusLine += "  |  " + std::to_string(editor.GetSelectedText().size()) + " selected";
-		ImGui::TextColored(ColMuted, "%s", statusLine.c_str());
+			snprintf(statusLine + n, sizeof(statusLine) - (size_t)n, "  |  %d selected",
+				(int)editor.GetSelectedText().size());
+		ImGui::TextColored(ColMuted, "%s", statusLine);
 		ImGui::Spacing();
 
 		if (Gui::PrimaryButton(ICON_FA_CODE " Execute",
