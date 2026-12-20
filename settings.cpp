@@ -154,6 +154,15 @@ namespace Settings
 			g.FreezeTime      = GetPrivateProfileIntA("gameplay", "frozen", g.FreezeTime, path.c_str());
 			g.TimeOfDay       = GetPrivateProfileIntA("gameplay", "hour", g.TimeOfDay, path.c_str());
 			g.Weather         = GetPrivateProfileIntA("gameplay", "weather", g.Weather, path.c_str());
+			// row 266 - fourth batch
+			g.VehicleDamage        = GetPrivateProfileIntA("gameplay", "vdmg", g.VehicleDamage, path.c_str());
+			g.IncomingVehicleDamage = GetPrivateProfileIntA("gameplay", "ivdmg", g.IncomingVehicleDamage, path.c_str());
+			g.NoVehicleExplosion   = GetPrivateProfileIntA("gameplay", "noexpl", g.NoVehicleExplosion, path.c_str());
+			g.ZeroGravity          = GetPrivateProfileIntA("gameplay", "zerog", g.ZeroGravity, path.c_str());
+			g.HideHud              = GetPrivateProfileIntA("gameplay", "hidehud", g.HideHud, path.c_str());
+			g.BigMap               = GetPrivateProfileIntA("gameplay", "bigmap", g.BigMap, path.c_str());
+			g.SpawnModel           = GetPrivateProfileIntA("gameplay", "spawnm", g.SpawnModel, path.c_str());
+			g.ModelPick            = GetPrivateProfileIntA("gameplay", "modelm", g.ModelPick, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -219,6 +228,14 @@ namespace Settings
 			if (g.WantedLevel < 0 || g.WantedLevel > 5) g.WantedLevel = 0;
 			if (g.TimeOfDay < 0 || g.TimeOfDay > 23) g.TimeOfDay = 12;
 			if (g.Weather < 0 || g.Weather > 11) g.Weather = 0;
+			g.NoVehicleExplosion = g.NoVehicleExplosion ? 1 : 0;
+			g.ZeroGravity = g.ZeroGravity ? 1 : 0;
+			g.HideHud = g.HideHud ? 1 : 0;
+			g.BigMap = g.BigMap ? 1 : 0;
+			if (g.VehicleDamage < 100 || g.VehicleDamage > 1000) g.VehicleDamage = 100;
+			if (g.IncomingVehicleDamage < 0 || g.IncomingVehicleDamage > 200) g.IncomingVehicleDamage = 100;
+			if (g.SpawnModel < 0 || g.SpawnModel > 11) g.SpawnModel = 0;
+			if (g.ModelPick < 0 || g.ModelPick > 5) g.ModelPick = 0;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -364,6 +381,15 @@ namespace Settings
 			ok = WriteInt("gameplay", "frozen", g.FreezeTime) && ok;
 			ok = WriteInt("gameplay", "hour", g.TimeOfDay) && ok;
 			ok = WriteInt("gameplay", "weather", g.Weather) && ok;
+			// row 266 - fourth batch
+			ok = WriteInt("gameplay", "vdmg", g.VehicleDamage) && ok;
+			ok = WriteInt("gameplay", "ivdmg", g.IncomingVehicleDamage) && ok;
+			ok = WriteInt("gameplay", "noexpl", g.NoVehicleExplosion) && ok;
+			ok = WriteInt("gameplay", "zerog", g.ZeroGravity) && ok;
+			ok = WriteInt("gameplay", "hidehud", g.HideHud) && ok;
+			ok = WriteInt("gameplay", "bigmap", g.BigMap) && ok;
+			ok = WriteInt("gameplay", "spawnm", g.SpawnModel) && ok;
+			ok = WriteInt("gameplay", "modelm", g.ModelPick) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

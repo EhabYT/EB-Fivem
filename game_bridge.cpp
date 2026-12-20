@@ -146,6 +146,26 @@ namespace Game
 	static const uint64_t HASH_SET_WEATHER_TYPE_NOW_PERSIST    = 0xED712CA327900C8AULL;
 	static const uint64_t HASH_CLEAR_WEATHER_TYPE_PERSIST      = 0xCCC39339BEF76CF5ULL;
 
+	// Row 266 - fourth batch.  Same dual-source verification as before.
+	static const uint64_t HASH_GET_HASH_KEY                   = 0xD24D37CC275948CCULL;
+	static const uint64_t HASH_REQUEST_MODEL                  = 0x963D27A58DF860ACULL;
+	static const uint64_t HASH_HAS_MODEL_LOADED               = 0x98A4EB5D89A0C952ULL;
+	static const uint64_t HASH_SET_MODEL_AS_NO_LONGER_NEEDED  = 0xE532F5D78798DAABULL;
+	static const uint64_t HASH_CREATE_VEHICLE                 = 0xAF35D0D2583051B0ULL;
+	static const uint64_t HASH_SET_PED_INTO_VEHICLE           = 0xF75B0D629E1C063DULL;
+	static const uint64_t HASH_SET_VEHICLE_ON_GROUND_PROPERLY = 0x49733E92263139D1ULL;
+	static const uint64_t HASH_GET_CLOSEST_VEHICLE            = 0xF73EB622C4F1689BULL;
+	static const uint64_t HASH_DELETE_ENTITY                  = 0xAE3CBE5BF394C9C9ULL;
+	static const uint64_t HASH_SET_VEH_EXPLODES_HIGH_EXPL     = 0x71B0892EC081D60AULL;
+	static const uint64_t HASH_GET_ENTITY_HEADING             = 0xE83D4F9BA2A38914ULL;
+	static const uint64_t HASH_SET_PLAYER_MODEL               = 0x00A1CADD00108836ULL;
+	static const uint64_t HASH_SET_PED_DEFAULT_COMPONENT_VAR  = 0x45EEE61580806D63ULL;
+	static const uint64_t HASH_SET_PED_GRAVITY                = 0x9FF447B6B6AD960AULL;
+	static const uint64_t HASH_SET_PLAYER_VEH_DMG_MOD         = 0xA50E117CDDF82F0CULL;
+	static const uint64_t HASH_SET_PLAYER_VEH_DEFENSE_MOD     = 0x4C60E6EFDAFF2462ULL;
+	static const uint64_t HASH_HIDE_HUD_AND_RADAR_THIS_FRAME  = 0x719FF505F097FD20ULL;
+	static const uint64_t HASH_SET_BIGMAP_ACTIVE              = 0x231C8F89D0539D8FULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -1184,5 +1204,153 @@ namespace Game
 	{
 		CallCtx c;
 		CallRaw(HASH_CLEAR_WEATHER_TYPE_PERSIST, c);
+	}
+
+	// ---- row 266: fourth batch --------------------------------------
+
+	uint64_t GetHashKey(const char* str)
+	{
+		CallCtx c;
+		c.PushP((void*)str);
+		return CallRaw(HASH_GET_HASH_KEY, c) ? c.ResultU64() : 0;
+	}
+
+	void RequestModel(uint64_t model)
+	{
+		CallCtx c;
+		c.PushU(model);
+		CallRaw(HASH_REQUEST_MODEL, c);
+	}
+
+	bool HasModelLoaded(uint64_t model)
+	{
+		CallCtx c;
+		c.PushU(model);
+		return CallRaw(HASH_HAS_MODEL_LOADED, c) && c.ResultI32() != 0;
+	}
+
+	void SetModelAsNoLongerNeeded(uint64_t model)
+	{
+		CallCtx c;
+		c.PushU(model);
+		CallRaw(HASH_SET_MODEL_AS_NO_LONGER_NEEDED, c);
+	}
+
+	int CreateVehicle(uint64_t model, float x, float y, float z, float heading)
+	{
+		CallCtx c;
+		c.PushU(model);
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushF(heading);
+		c.PushI(1);   // BOOL isNetwork - documented choice for networked sessions
+		c.PushI(0);   // BOOL bScriptHostVeh
+		c.PushI(0);   // BOOL p7
+		return CallRaw(HASH_CREATE_VEHICLE, c) ? c.ResultI32() : 0;
+	}
+
+	void SetPedIntoVehicle(int ped, int vehicle, int seatIndex)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(vehicle);
+		c.PushI(seatIndex);
+		CallRaw(HASH_SET_PED_INTO_VEHICLE, c);
+	}
+
+	void SetVehicleOnGroundProperly(int vehicle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushF(1.0f);   // p1 - the value every documented call passes
+		CallRaw(HASH_SET_VEHICLE_ON_GROUND_PROPERLY, c);
+	}
+
+	int GetClosestVehicle(float x, float y, float z, float radius)
+	{
+		CallCtx c;
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushF(radius);
+		c.PushU(0);   // modelHash - 0 = any model
+		c.PushI(0);   // flags - 0 = no type filter
+		return CallRaw(HASH_GET_CLOSEST_VEHICLE, c) ? c.ResultI32() : 0;
+	}
+
+	void DeleteEntity(int entity)
+	{
+		CallCtx c;
+		c.PushP(&entity);   // native takes Entity*
+		CallRaw(HASH_DELETE_ENTITY, c);
+	}
+
+	void SetVehicleExplodesOnHighExplosionDamage(int vehicle, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_VEH_EXPLODES_HIGH_EXPL, c);
+	}
+
+	float GetEntityHeading(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		return CallRaw(HASH_GET_ENTITY_HEADING, c) ? c.ResultF32() : 0.0f;
+	}
+
+	void SetPlayerModel(int player, uint64_t model)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushU(model);
+		CallRaw(HASH_SET_PLAYER_MODEL, c);
+	}
+
+	void SetPedDefaultComponentVariation(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		CallRaw(HASH_SET_PED_DEFAULT_COMPONENT_VAR, c);
+	}
+
+	void SetPedGravity(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_GRAVITY, c);
+	}
+
+	void SetPlayerVehicleDamageModifier(int player, float modifier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		CallRaw(HASH_SET_PLAYER_VEH_DMG_MOD, c);
+	}
+
+	void SetPlayerVehicleDefenseModifier(int player, float modifier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(modifier);
+		CallRaw(HASH_SET_PLAYER_VEH_DEFENSE_MOD, c);
+	}
+
+	void HideHudAndRadarThisFrame()
+	{
+		CallCtx c;
+		CallRaw(HASH_HIDE_HUD_AND_RADAR_THIS_FRAME, c);
+	}
+
+	void SetBigmapActive(bool toggleBigMap, bool showFullMap)
+	{
+		CallCtx c;
+		c.PushI(toggleBigMap ? 1 : 0);
+		c.PushI(showFullMap ? 1 : 0);
+		CallRaw(HASH_SET_BIGMAP_ACTIVE, c);
 	}
 }

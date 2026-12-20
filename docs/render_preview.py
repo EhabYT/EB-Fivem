@@ -1301,6 +1301,8 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Explosive melee", False)
     ry = gslider(rx0, rx1, ry, "Melee damage", "300%", (300 - 100) / 900.0)
     ry = gslider(rx0, rx1, ry, "Incoming damage", "50%", 50 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Vehicle damage", "250%", (250 - 100) / 900.0)
+    ry = gslider(rx0, rx1, ry, "Incoming vehicle damage", "80%", 80 / 200.0)
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Player")
     ry = gsep(rx0, rx1, ry)
@@ -1311,10 +1313,13 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Invisibility", False)
     ry = gtoggle(rx0, ry, "No ragdoll", False)
     ry = gtoggle(rx0, ry, "Never drown", False)
+    ry = gtoggle(rx0, ry, "Zero gravity", True)
     ry = gslider(rx0, rx1, ry, "Run speed", "150%", (150 - 100) / 200.0)
     ry = gslider(rx0, rx1, ry, "Fast swim", "200%", (200 - 100) / 200.0)
     ry = gtoggle(rx0, ry, "Infinite stamina", True)
     ry = gtoggle(rx0, ry, "Auto revive", False)
+    ry = gcombo(rx0, rx1, ry, "Model", "Freemode Male")
+    ry = gaction(rx0, rx1, ry, "Change model", "Apply")
     ry = gaction(rx0, rx1, ry, "Restore health", "Heal")
     ry = gaction(rx0, rx1, ry, "Restore armor", "Fill")
     ry = gaction(rx0, rx1, ry, "Teleport forward", "Go")
@@ -1330,8 +1335,13 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Bulletproof tires", True)
     ry = gtoggle(rx0, ry, "Invisible vehicle", False)
     ry = gtoggle(rx0, ry, "Drift mode", True)
+    ry = gtoggle(rx0, ry, "No vehicle explosion", True)
     ry = gaction(rx0, rx1, ry, "Repair vehicle", "Repair")
     ry = gaction(rx0, rx1, ry, "Clean vehicle", "Clean")
+    ry = gaction(rx0, rx1, ry, "Enter closest vehicle", "Enter")
+    ry = gaction(rx0, rx1, ry, "Delete vehicle", "Delete")
+    ry = gcombo(rx0, rx1, ry, "Spawn model", "Zentorno")
+    ry = gaction(rx0, rx1, ry, "Spawn vehicle", "Spawn")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "World")
     ry = gsep(rx0, rx1, ry)
@@ -1347,6 +1357,8 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Aim FOV circle", True)
     ry = gtoggle(rx0, ry, "Night vision", False)
     ry = gtoggle(rx0, ry, "Thermal vision", False)
+    ry = gtoggle(rx0, ry, "Hide HUD", False)
+    ry = gtoggle(rx0, ry, "Big map", True)
 
     # BeginChild clips its content at the pane edge; the rows run past it on
     # both columns, which is what the scrollbars below stand for.
@@ -1370,19 +1382,23 @@ elif TAB == "gameplay":
     for s in ("Triggerbot", "Triggerbot: visible only", "Triggerbot: shot delay",
               "Godmode", "Vehicle invincibility", "Weapon damage", "Infinite ammo",
               "Infinite clip", "Explosive ammo", "Fire ammo", "Explosive melee",
-              "Melee damage", "Incoming damage",
+              "Melee damage", "Incoming damage", "Vehicle damage",
+              "Incoming vehicle damage",
               "Player", "Never wanted", "Wanted level", "Police ignore",
               "Everyone ignore", "Invisibility", "No ragdoll", "Never drown",
-              "Run speed", "Fast swim", "Infinite stamina", "Auto revive",
+              "Zero gravity", "Run speed", "Fast swim", "Infinite stamina",
+              "Auto revive", "Model", "Change model",
               "Restore health", "Restore armor", "Teleport forward",
               "Teleport to waypoint",
               "Speed boost key", "Boost speed", "Engine power", "Super jump",
               "Seatbelt", "Bulletproof tires", "Invisible vehicle", "Drift mode",
-              "Repair vehicle", "Clean vehicle",
+              "No vehicle explosion", "Repair vehicle", "Clean vehicle",
+              "Enter closest vehicle", "Delete vehicle", "Spawn model",
+              "Spawn vehicle",
               "World", "Time of day", "Freeze time", "Weather",
               "Crosshair", "Crosshair style",
               "Crosshair size", "Aim FOV circle", "Night vision",
-              "Thermal vision"):
+              "Thermal vision", "Hide HUD", "Big map"):
         assert TW(s) + ITEM_SPACING_X + 40 <= rx1 - rx0, "right row clipped: " + s
 
 

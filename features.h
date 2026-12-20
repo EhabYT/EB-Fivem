@@ -43,6 +43,17 @@
 //   time of day / freeze - SET_CLOCK_TIME one-shot, re-asserted when frozen (row 265)
 //   weather             - SET_WEATHER_TYPE_NOW_PERSIST per frame while set;
 //                         CLEAR_WEATHER_TYPE_PERSIST when back to auto (row 265)
+//   spawn vehicle       - REQUEST_MODEL -> CREATE_VEHICLE -> SET_PED_INTO_VEHICLE,
+//                         completed asynchronously across frames (row 266)
+//   change model        - REQUEST_MODEL -> SET_PLAYER_MODEL, same async shape (row 266)
+//   enter closest       - one-shot GET_CLOSEST_VEHICLE + SET_PED_INTO_VEHICLE (row 266)
+//   delete vehicle      - one-shot DELETE_ENTITY on the vehicle you are in (row 266)
+//   no vehicle explosion - SET_VEHICLE_EXPLODES_ON_HIGH_EXPLOSION_DAMAGE off (row 266)
+//   zero gravity        - SET_PED_GRAVITY off, restored on disable (row 266)
+//   vehicle damage      - vehicle damage multiplier, 100% = stock (row 266)
+//   incoming veh damage - vehicle defense multiplier, 100% = stock (row 266)
+//   hide HUD            - HIDE_HUD_AND_RADAR_THIS_FRAME re-asserted (row 266)
+//   big map             - SET_BIGMAP_ACTIVE, restored on disable (row 266)
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -64,6 +75,7 @@ namespace Features
 		NoBridge,     // bridge not connected
 		NoVehicle,    // repair: the player is on foot
 		NoWaypoint,   // teleport: the map carries no waypoint blip
+		BadArg,       // spawn / change: the model index is out of range
 	};
 	ActionResult RepairVehicle();
 	ActionResult TeleportToWaypoint();
@@ -73,6 +85,10 @@ namespace Features
 	ActionResult CleanVehicle();    // row 264
 	ActionResult SetWantedLevel(int level);  // row 265
 	ActionResult SetTimeOfDay(int hour);     // row 265
+	ActionResult SpawnVehicle(int modelIndex);      // row 266 - queues the request
+	ActionResult ChangeModel(int modelIndex);       // row 266 - queues the request
+	ActionResult EnterClosestVehicle();             // row 266
+	ActionResult DeleteVehicle();                   // row 266
 
 	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
 	// are the weather types the game documents.  Label for the UI, native
@@ -80,4 +96,25 @@ namespace Features
 	int          WeatherCount();               // N (without the Auto entry)
 	const char*  WeatherLabel(int index);      // 0 = "Auto"
 	const char*  WeatherNativeName(int index); // 0 = "" (auto)
+
+	// Model combo backing (row 266): same label/native split as weather.
+	int          SpawnModelCount();
+	const char*  SpawnModelLabel(int index);
+	const char*  SpawnModelNative(int index);
+	int          PlayerModelCount();
+	const char*  PlayerModelLabel(int index);
+	const char*  PlayerModelNative(int index);
+
+	// Async model-load status (row 266).  SpawnVehicle / ChangeModel queue
+	// one request; Tick advances it (model loads take several frames).  The
+	// caller polls once per frame - the status clears when read.
+	enum class LoadStatus
+	{
+		None,
+		Queued,       // request accepted (returned by the button, not the poll)
+		Spawned,      // vehicle created and occupied
+		ModelChanged, // SET_PLAYER_MODEL completed
+		Failed,       // the model did not load before the timeout
+	};
+	LoadStatus PollLoadStatus();
 }

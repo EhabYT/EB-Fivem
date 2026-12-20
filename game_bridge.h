@@ -168,4 +168,31 @@ namespace Game
 	void   SetClockTime(int hour, int minute, int second);
 	void   SetWeatherTypeNowPersist(const char* weatherType);
 	void   ClearWeatherTypePersist();
+
+	// Streaming / model loading (row 266).
+	uint64_t GetHashKey(const char* str);
+	void   RequestModel(uint64_t model);
+	bool   HasModelLoaded(uint64_t model);
+	void   SetModelAsNoLongerNeeded(uint64_t model);
+
+	// Vehicles, fourth batch (row 266).  CreateVehicle spawns a networked
+	// vehicle (isNetwork=TRUE, the documented choice for networked sessions).
+	int    CreateVehicle(uint64_t model, float x, float y, float z, float heading);
+	void   SetPedIntoVehicle(int ped, int vehicle, int seatIndex);
+	void   SetVehicleOnGroundProperly(int vehicle);
+	int    GetClosestVehicle(float x, float y, float z, float radius);
+	void   DeleteEntity(int entity);
+	void   SetVehicleExplodesOnHighExplosionDamage(int vehicle, bool toggle);
+	float  GetEntityHeading(int entity);
+
+	// Player / ped, fourth batch (row 266).
+	void   SetPlayerModel(int player, uint64_t model);
+	void   SetPedDefaultComponentVariation(int ped);
+	void   SetPedGravity(int ped, bool toggle);
+	void   SetPlayerVehicleDamageModifier(int player, float modifier);
+	void   SetPlayerVehicleDefenseModifier(int player, float modifier);
+
+	// HUD (row 266).
+	void   HideHudAndRadarThisFrame();
+	void   SetBigmapActive(bool toggleBigMap, bool showFullMap);
 }

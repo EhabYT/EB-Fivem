@@ -161,6 +161,26 @@ namespace Gameplay
 	{
 		Game::EnsureReady();
 
+		// Row 266: the async model loads (spawn vehicle / change model)
+		// report their outcome here, once the request completes.
+		switch (Features::PollLoadStatus())
+		{
+		case Features::LoadStatus::Spawned:
+			Activity::Push("Gameplay: vehicle spawned.");
+			Toasts::Push(Toasts::Success, "Vehicle spawned.");
+			break;
+		case Features::LoadStatus::ModelChanged:
+			Activity::Push("Gameplay: player model changed.");
+			Toasts::Push(Toasts::Success, "Player model changed.");
+			break;
+		case Features::LoadStatus::Failed:
+			Activity::Push("Gameplay: model failed to load.");
+			Toasts::Push(Toasts::Warn, "Model failed to load.");
+			break;
+		default:
+			break;
+		}
+
 		// Announce the bridge outcome once per session, so the activity log
 		// records what this build could actually reach.
 		static bool announcedReady = false;
@@ -351,6 +371,10 @@ namespace Gameplay
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Incoming damage", "###gp_idmg", &gp.IncomingDamage, 0, 200, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Vehicle damage", "###gp_vdmg", &gp.VehicleDamage, 100, 1000, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Incoming vehicle damage", "###gp_ivdmg", &gp.IncomingVehicleDamage, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Player", "##gp_seperator_player");
@@ -380,6 +404,9 @@ namespace Gameplay
 			if (ToggleInt("No ragdoll", &gp.NoRagdoll)) Settings::Save();
 			if (ToggleInt("Never drown", &gp.NeverDrown,
 				"You do not run out of breath or die underwater.")) Settings::Save();
+			if (ToggleInt("Zero gravity", &gp.ZeroGravity,
+				"Gravity stops acting on you - you keep whatever momentum you have."))
+				Settings::Save();
 			if (SliderRow("Run speed", "###gp_runspeed", &gp.RunSpeed, 100, 300, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Fast swim", "###gp_swim", &gp.FastSwim, 100, 300, "%.0f%%"))
@@ -389,6 +416,38 @@ namespace Gameplay
 			if (ToggleInt("Auto revive", &gp.AutoRevive,
 				"Brings you back to full health when you die - where you fell."))
 				Settings::Save();
+			{
+				static const char* kModelLabels[6] = { nullptr };
+				if (!kModelLabels[0])
+					for (int i = 0; i < Features::PlayerModelCount(); ++i)
+						kModelLabels[i] = Features::PlayerModelLabel(i);
+				if (ComboRow("Model", "###gp_modelm", &gp.ModelPick,
+					kModelLabels, Features::PlayerModelCount()))
+					Settings::Save();
+			}
+			if (ActionRow("Change model", "Apply", "###gp_model",
+				"Streams the model in, then swaps your ped over to it."))
+			{
+				switch (Features::ChangeModel(gp.ModelPick))
+				{
+				case Features::ActionResult::Ok:
+				{
+					char msg[96];
+					snprintf(msg, sizeof(msg), "Gameplay: requesting model %s.",
+						Features::PlayerModelLabel(gp.ModelPick));
+					Activity::Push(msg);
+					break;
+				}
+				case Features::ActionResult::BadArg:
+					Activity::Push("Gameplay: model refused - invalid selection.");
+					Toasts::Push(Toasts::Warn, "Invalid model selection.");
+					break;
+				default:
+					Activity::Push("Gameplay: model refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 			if (ActionRow("Restore health", "Heal", "###gp_heal",
 				"Sets your health back to maximum."))
 			{
@@ -472,6 +531,9 @@ namespace Gameplay
 				"The vehicle you are in is not drawn.")) Settings::Save();
 			if (ToggleInt("Drift mode", &gp.DriftMode,
 				"Less grip - the vehicle slides like it is on ice.")) Settings::Save();
+			if (ToggleInt("No vehicle explosion", &gp.NoVehicleExplosion,
+				"The vehicle you are in does not explode from heavy damage."))
+				Settings::Save();
 			if (ActionRow("Repair vehicle", "Repair", "###gp_repair",
 				"Restores body, engine and wheels of the vehicle you are in."))
 			{
@@ -506,6 +568,76 @@ namespace Gameplay
 					break;
 				default:
 					Activity::Push("Gameplay: clean refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Enter closest vehicle", "Enter", "###gp_enterveh",
+				"Puts you in the driver seat of the nearest vehicle."))
+			{
+				switch (Features::EnterClosestVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: entered the closest vehicle.");
+					Toasts::Push(Toasts::Success, "Entered the closest vehicle.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: enter refused - no vehicle nearby.");
+					Toasts::Push(Toasts::Warn, "No vehicle nearby.");
+					break;
+				default:
+					Activity::Push("Gameplay: enter refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Delete vehicle", "Delete", "###gp_delveh",
+				"Removes the vehicle you are in from the world."))
+			{
+				switch (Features::DeleteVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle deleted.");
+					Toasts::Push(Toasts::Success, "Vehicle deleted.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: delete refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to delete.");
+					break;
+				default:
+					Activity::Push("Gameplay: delete refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			{
+				static const char* kSpawnLabels[12] = { nullptr };
+				if (!kSpawnLabels[0])
+					for (int i = 0; i < Features::SpawnModelCount(); ++i)
+						kSpawnLabels[i] = Features::SpawnModelLabel(i);
+				if (ComboRow("Spawn model", "###gp_spawnm", &gp.SpawnModel,
+					kSpawnLabels, Features::SpawnModelCount()))
+					Settings::Save();
+			}
+			if (ActionRow("Spawn vehicle", "Spawn", "###gp_spawn",
+				"Streams the model in, then creates it in front of you and seats you."))
+			{
+				switch (Features::SpawnVehicle(gp.SpawnModel))
+				{
+				case Features::ActionResult::Ok:
+				{
+					char msg[96];
+					snprintf(msg, sizeof(msg), "Gameplay: requesting vehicle %s.",
+						Features::SpawnModelLabel(gp.SpawnModel));
+					Activity::Push(msg);
+					break;
+				}
+				case Features::ActionResult::BadArg:
+					Activity::Push("Gameplay: spawn refused - invalid selection.");
+					Toasts::Push(Toasts::Warn, "Invalid model selection.");
+					break;
+				default:
+					Activity::Push("Gameplay: spawn refused - the bridge is not connected.");
 					Toasts::Push(Toasts::Warn, "Native bridge not available.");
 					break;
 				}
@@ -557,6 +689,9 @@ namespace Gameplay
 				Settings::Save();
 			if (ToggleInt("Night vision", &gp.NightVision)) Settings::Save();
 			if (ToggleInt("Thermal vision", &gp.ThermalVision)) Settings::Save();
+			if (ToggleInt("Hide HUD", &gp.HideHud,
+				"HUD and radar stay hidden while this is on.")) Settings::Save();
+			if (ToggleInt("Big map", &gp.BigMap)) Settings::Save();
 		}
 		ImGui::EndChild();
 

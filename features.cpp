@@ -56,9 +56,77 @@ namespace Features
 	static bool g_invisVehWasOn = false; // row 265
 	static bool g_driftWasOn = false;    // row 265
 	static bool g_weatherWasOn = false;  // row 265
+	static bool g_noexplWasOn = false;   // row 266
+	static bool g_vdmgWasOn = false;     // row 266
+	static bool g_ivdmgWasOn = false;    // row 266
+	static bool g_zerogWasOn = false;    // row 266
+	static bool g_bigmapWasOn = false;   // row 266
+
+	// ---- async model load (row 266) ---------------------------------
+	// Model streaming takes several frames, so SpawnVehicle / ChangeModel
+	// queue one request and Tick completes it once HAS_MODEL_LOADED says
+	// the game is ready.  Five seconds to stream in, then it fails cleanly.
+	enum class PendingKind { None, Vehicle, Model };
+	struct PendingLoad
+	{
+		PendingKind kind = PendingKind::None;
+		uint64_t    hash = 0;
+		uint64_t    deadline = 0;
+	};
+	PendingLoad s_load;
+	LoadStatus  s_loadStatus = LoadStatus::None;
+
+	static void AdvancePendingLoad()
+	{
+		if (s_load.kind == PendingKind::None)
+			return;
+		if (GetTickCount64() > s_load.deadline)
+		{
+			s_load.kind = PendingKind::None;
+			s_loadStatus = LoadStatus::Failed;
+			return;
+		}
+		if (!Game::Ready() || !Game::HasModelLoaded(s_load.hash))
+			return;   // keep waiting; a dropped bridge resolves via the deadline
+		if (s_load.kind == PendingKind::Vehicle)
+		{
+			const int myPed = Game::PlayerPedId();
+			const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+			const Game::Vec3 fwd = Game::GetEntityForwardVector(myPed);
+			const int veh = Game::CreateVehicle(s_load.hash,
+				pos.x + fwd.x * 4.0f, pos.y + fwd.y * 4.0f, pos.z,
+				Game::GetEntityHeading(myPed));
+			if (veh != 0)
+			{
+				Game::SetVehicleOnGroundProperly(veh);
+				Game::SetPedIntoVehicle(myPed, veh, -1);   // -1 = driver seat
+				Game::SetModelAsNoLongerNeeded(s_load.hash);
+				s_loadStatus = LoadStatus::Spawned;
+			}
+			else
+				s_loadStatus = LoadStatus::Failed;
+		}
+		else
+		{
+			Game::SetPlayerModel(Game::PlayerId(), s_load.hash);
+			Game::SetPedDefaultComponentVariation(Game::PlayerPedId());
+			Game::SetModelAsNoLongerNeeded(s_load.hash);
+			s_loadStatus = LoadStatus::ModelChanged;
+		}
+		s_load.kind = PendingKind::None;
+	}
+
+	LoadStatus PollLoadStatus()
+	{
+		const LoadStatus s = s_loadStatus;
+		s_loadStatus = LoadStatus::None;   // clears when read
+		return s;
+	}
 
 	void Tick()
 	{
+		AdvancePendingLoad();
+
 		const Settings::GameplayPrefs& gp = Settings::Current.Gameplay;
 
 		if (!Game::Ready())
@@ -69,14 +137,16 @@ namespace Features
 				|| g_ragdollWasOn || g_runWasOn || g_nightWasOn || g_thermalWasOn
 				|| g_clipWasOn || g_bptiresWasOn || g_mdmgWasOn || g_idmgWasOn
 				|| g_everyWasOn || g_drownWasOn || g_swimWasOn || g_invisVehWasOn
-				|| g_driftWasOn || g_weatherWasOn)
+				|| g_driftWasOn || g_weatherWasOn || g_noexplWasOn || g_vdmgWasOn
+				|| g_ivdmgWasOn || g_zerogWasOn || g_bigmapWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
 				g_ragdollWasOn = g_runWasOn = g_nightWasOn = g_thermalWasOn = false;
 				g_clipWasOn = g_bptiresWasOn = g_mdmgWasOn = g_idmgWasOn = false;
 				g_everyWasOn = g_drownWasOn = g_swimWasOn = g_invisVehWasOn = false;
-				g_driftWasOn = g_weatherWasOn = false;
+				g_driftWasOn = g_weatherWasOn = g_noexplWasOn = g_vdmgWasOn = false;
+				g_ivdmgWasOn = g_zerogWasOn = g_bigmapWasOn = false;
 			}
 			return;
 		}
@@ -351,7 +421,7 @@ namespace Features
 					Game::SetEntityVisible(fxVeh, true);
 				g_invisVehWasOn = false;
 			}
-			if (gp.DriftMode)
+		if (gp.DriftMode)
 			{
 				if (fxVeh != 0)
 					Game::SetVehicleReduceGrip(fxVeh, true);
@@ -362,6 +432,18 @@ namespace Features
 				if (fxVeh != 0)
 					Game::SetVehicleReduceGrip(fxVeh, false);
 				g_driftWasOn = false;
+			}
+			if (gp.NoVehicleExplosion)
+			{
+				if (fxVeh != 0)
+					Game::SetVehicleExplodesOnHighExplosionDamage(fxVeh, false);
+				g_noexplWasOn = true;
+			}
+			else if (g_noexplWasOn)
+			{
+				if (fxVeh != 0)
+					Game::SetVehicleExplodesOnHighExplosionDamage(fxVeh, true);
+				g_noexplWasOn = false;
 			}
 		}
 
@@ -383,6 +465,56 @@ namespace Features
 		{
 			Game::ClearWeatherTypePersist();
 			g_weatherWasOn = false;
+		}
+
+		// ---- vehicle damage / defense multipliers, 100% = stock (row 266) ----
+		if (gp.VehicleDamage != 100)
+		{
+			Game::SetPlayerVehicleDamageModifier(player, (float)gp.VehicleDamage / 100.0f);
+			g_vdmgWasOn = true;
+		}
+		else if (g_vdmgWasOn)
+		{
+			Game::SetPlayerVehicleDamageModifier(player, 1.0f);
+			g_vdmgWasOn = false;
+		}
+		if (gp.IncomingVehicleDamage != 100)
+		{
+			Game::SetPlayerVehicleDefenseModifier(player, (float)gp.IncomingVehicleDamage / 100.0f);
+			g_ivdmgWasOn = true;
+		}
+		else if (g_ivdmgWasOn)
+		{
+			Game::SetPlayerVehicleDefenseModifier(player, 1.0f);
+			g_ivdmgWasOn = false;
+		}
+
+		// ---- zero gravity (row 266) ----
+		if (gp.ZeroGravity)
+		{
+			Game::SetPedGravity(myPed, false);
+			g_zerogWasOn = true;
+		}
+		else if (g_zerogWasOn)
+		{
+			Game::SetPedGravity(myPed, true);
+			g_zerogWasOn = false;
+		}
+
+		// ---- hide HUD (row 266) ---- one-frame, self-expiring
+		if (gp.HideHud)
+			Game::HideHudAndRadarThisFrame();
+
+		// ---- big map (row 266) ----
+		if (gp.BigMap)
+		{
+			Game::SetBigmapActive(true, false);
+			g_bigmapWasOn = true;
+		}
+		else if (g_bigmapWasOn)
+		{
+			Game::SetBigmapActive(false, false);
+			g_bigmapWasOn = false;
 		}
 
 		// ---- super jump ----
@@ -598,5 +730,136 @@ namespace Features
 		if (index < 0 || index > WeatherCount())
 			index = 0;
 		return kWeather[index].nativeName;
+	}
+
+	// ---- model combo backing (row 266) ------------------------------
+	// Base-game model names, hashed by the game itself (GET_HASH_KEY) at
+	// request time - no constants to get wrong.
+	namespace
+	{
+		struct ModelEntry { const char* label; const char* nativeName; };
+		const ModelEntry kSpawnModels[] = {
+			{ "Adder",             "adder" },
+			{ "Zentorno",          "zentorno" },
+			{ "T20",               "t20" },
+			{ "Turismo R",         "turismor" },
+			{ "Kuruma (armored)",  "kuruma2" },
+			{ "Insurgent",         "insurgent" },
+			{ "Bati 801",          "bati" },
+			{ "Sanchez",           "sanchez" },
+			{ "Buzzard",           "buzzard2" },
+			{ "Lazer",             "lazer" },
+			{ "Rhino",             "rhino" },
+			{ "Monster",           "monster" },
+		};
+		const ModelEntry kPlayerModels[] = {
+			{ "Michael",           "player_zero" },
+			{ "Franklin",          "player_one" },
+			{ "Trevor",            "player_two" },
+			{ "Freemode Male",     "mp_m_freemode_01" },
+			{ "Freemode Female",   "mp_f_freemode_01" },
+			{ "Monkey",            "a_c_chimp" },
+		};
+	}
+
+	int SpawnModelCount()
+	{
+		return (int)(sizeof(kSpawnModels) / sizeof(kSpawnModels[0]));
+	}
+
+	const char* SpawnModelLabel(int index)
+	{
+		if (index < 0 || index >= SpawnModelCount())
+			index = 0;
+		return kSpawnModels[index].label;
+	}
+
+	const char* SpawnModelNative(int index)
+	{
+		if (index < 0 || index >= SpawnModelCount())
+			index = 0;
+		return kSpawnModels[index].nativeName;
+	}
+
+	int PlayerModelCount()
+	{
+		return (int)(sizeof(kPlayerModels) / sizeof(kPlayerModels[0]));
+	}
+
+	const char* PlayerModelLabel(int index)
+	{
+		if (index < 0 || index >= PlayerModelCount())
+			index = 0;
+		return kPlayerModels[index].label;
+	}
+
+	const char* PlayerModelNative(int index)
+	{
+		if (index < 0 || index >= PlayerModelCount())
+			index = 0;
+		return kPlayerModels[index].nativeName;
+	}
+
+	// ---- queued actions (row 266) -----------------------------------
+
+	ActionResult SpawnVehicle(int modelIndex)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		if (modelIndex < 0 || modelIndex >= SpawnModelCount())
+			return ActionResult::BadArg;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		// The game hashes the model name itself - nothing to hardcode.
+		s_load.kind = PendingKind::Vehicle;
+		s_load.hash = Game::GetHashKey(SpawnModelNative(modelIndex));
+		s_load.deadline = GetTickCount64() + 5000;
+		s_loadStatus = LoadStatus::None;   // a new request clears a stale outcome
+		Game::RequestModel(s_load.hash);
+		return ActionResult::Ok;
+	}
+
+	ActionResult ChangeModel(int modelIndex)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		if (modelIndex < 0 || modelIndex >= PlayerModelCount())
+			return ActionResult::BadArg;
+		s_load.kind = PendingKind::Model;
+		s_load.hash = Game::GetHashKey(PlayerModelNative(modelIndex));
+		s_load.deadline = GetTickCount64() + 5000;
+		s_loadStatus = LoadStatus::None;
+		Game::RequestModel(s_load.hash);
+		return ActionResult::Ok;
+	}
+
+	ActionResult EnterClosestVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+		const int veh = Game::GetClosestVehicle(pos.x, pos.y, pos.z, 8.0f);
+		if (veh == 0)
+			return ActionResult::NoVehicle;
+		Game::SetPedIntoVehicle(myPed, veh, -1);   // -1 = driver seat
+		return ActionResult::Ok;
+	}
+
+	ActionResult DeleteVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		Game::DeleteEntity(vehicle);
+		return ActionResult::Ok;
 	}
 }

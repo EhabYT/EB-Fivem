@@ -81,6 +81,15 @@ namespace Settings
 		int FreezeTime      = 0;
 		int TimeOfDay       = 12;   // hour, 0..23
 		int Weather         = 0;    // 0 = auto, 1..11 = Features::WeatherLabel
+		// fourth batch (row 266)
+		int VehicleDamage        = 100;  // percent, 100..1000 (100 = stock)
+		int IncomingVehicleDamage = 100; // percent, 0..200 (100 = stock)
+		int NoVehicleExplosion   = 0;
+		int ZeroGravity          = 0;
+		int HideHud              = 0;
+		int BigMap               = 0;
+		int SpawnModel           = 0;    // 0..11 = Features::SpawnModelLabel
+		int ModelPick            = 0;    // 0..5  = Features::PlayerModelLabel
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

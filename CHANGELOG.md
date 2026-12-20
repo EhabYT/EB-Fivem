@@ -17,6 +17,36 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Spawn vehicles, change models, and eight more options (row 266)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options,
+  including the first two that build things instead of modifying them.  **Spawn
+  vehicle** (Vehicle & Movement) streams a model in and creates it: the button
+  queues a `REQUEST_MODEL` and `Tick` completes the request across frames via
+  `HAS_MODEL_LOADED` -> `CREATE_VEHICLE` (networked, as the docs prescribe for
+  networked sessions) -> `SET_VEHICLE_ON_GROUND_PROPERLY` -> `SET_PED_INTO_VEHICLE`,
+  with a five-second deadline that fails cleanly into a toast.  **Change model**
+  (Player) runs the same async pipeline into `SET_PLAYER_MODEL` +
+  `SET_PED_DEFAULT_COMPONENT_VARIATION`.  Both pick from label/native-name
+  tables (twelve base-game vehicles, six player models); the model name is
+  hashed by the game itself (`GET_HASH_KEY`), so there is no model-hash constant
+  in the code to get wrong.  The rest: enter closest vehicle (one-shot
+  `GET_CLOSEST_VEHICLE` + `SET_PED_INTO_VEHICLE`), delete vehicle (one-shot
+  `DELETE_ENTITY`), no vehicle explosion
+  (`SET_VEHICLE_EXPLODES_ON_HIGH_EXPLOSION_DAMAGE` off, restored), zero gravity
+  (`SET_PED_GRAVITY` off, restored), vehicle damage and incoming vehicle damage
+  sliders (100-1000% / 0-200% over `SET_PLAYER_VEHICLE_DAMAGE_MODIFIER` /
+  `SET_PLAYER_VEHICLE_DEFENSE_MODIFIER`, 1.0 restored), hide HUD
+  (`HIDE_HUD_AND_RADAR_THIS_FRAME`, self-expiring) and big map
+  (`SET_BIGMAP_ACTIVE`, restored).  All eighteen new native hashes were verified
+  against alloc8or/gta5-nativedb-data AND citizenfx/natives - both lists agree.
+  Preferences persist under `[gameplay]` (`vdmg`, `ivdmg`, `noexpl`, `zerog`,
+  `hidehud`, `bigmap`, `spawnm`, `modelm`) and the gameplay preview grew the
+  matching rows.  Verified by the full 20-TU cross-compile for
+  `x86_64-windows-gnu`, the api sweep over 45 root files and the preview
+  generator's own layout asserts; none of it has run against a live client, and
+  the README says so.
+
 ## Twelve more gameplay options, third batch (row 265)
 - `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
   `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - twelve more options
