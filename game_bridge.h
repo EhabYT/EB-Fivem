@@ -243,4 +243,25 @@ namespace Game
 	int    GetVehicleLiveryCount(int vehicle);
 	void   SetVehicleLivery(int vehicle, int livery);
 	void   SetVehicleDoorsLocked(int vehicle, int doorLockStatus);
+
+	// Proofs, entity physics and area control, eighth batch (row 271).
+	// SET_ENTITY_PROOFS' eight booleans are the documented names; the eighth
+	// (dontResetOnCleanup) is pinned to 1 the way the docs' own script sample
+	// uses it.  Water proof is water damage, not drowning (see Never drown).
+	void   SetEntityProofs(int entity, bool bulletProof, bool fireProof,
+		bool explosionProof, bool collisionProof, bool meleeProof,
+		bool steamProof, bool waterProof);
+	void   SetPedSuffersCriticalHits(int ped, bool toggle);
+	void   SetEntityAlpha(int entity, int alphaLevel, bool skin);
+	void   SetEntityCollision(int entity, bool toggle, bool keepPhysics);
+	void   FreezeEntityPosition(int entity, bool toggle);
+	void   SetPedMoveRateOverride(int ped, float value);
+	void   SetPoliceRadarBlips(bool toggle);
+	void   SetCreateRandomCops(bool toggle);
+	void   SetPedDropsWeaponsWhenDead(int ped, bool toggle);
+	void   SetEntityOnlyDamagedByPlayer(int entity, bool toggle);
+	void   ClearPedBloodDamage(int ped);
+	void   ClearAreaOfPeds(float x, float y, float z, float radius, int flags);
+	void   ClearAreaOfCops(float x, float y, float z, float radius, int flags);
+	void   ClearAreaOfVehicles(float x, float y, float z, float radius);
 }

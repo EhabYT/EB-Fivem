@@ -118,6 +118,19 @@ namespace Settings
 		int Livery      = 0;   // 0..count-1 of the current vehicle
 		int DoorLock    = 0;   // 0 = leave alone, 1..10 = eVehicleLockState
 		int DirtLevel   = 0;   // 0..15 (0 = clean)
+		// eighth batch (row 271) - proofs, entity physics, area control
+		int ProofBullet = 0, ProofFire = 0, ProofExplosion = 0;
+		int ProofCollision = 0, ProofMelee = 0, ProofSteam = 0, ProofWater = 0;
+		int NoCrit           = 0;
+		int OnlyPlayerDamage = 0;
+		int Transparency     = 255;  // 0..255 (255 = opaque; the game steps by 51)
+		int NoCollision      = 0;
+		int FreezePos        = 0;
+		int WalkSpeed        = 100;  // percent, 10..1000 (100 = stock)
+		int KeepWeapons      = 0;
+		int HideCopBlips     = 0;
+		int NoRandomCops     = 0;
+		int ClearRadius      = 100;  // metres, 10..500 (clear-area actions)
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

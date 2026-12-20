@@ -138,6 +138,15 @@ namespace Features
 	ActionResult SetDoorLock(int state);                        // row 270
 	ActionResult SetDirtLevel(float level);                     // row 270
 
+	// Proofs, entity physics and area control (row 270/271): SetTransparency
+	// and CleanPed act on the player ped, the clear actions on the world
+	// around the player using the Clear radius setting.
+	ActionResult SetTransparency(int alpha);                   // row 271
+	ActionResult CleanPed();                                   // row 271
+	ActionResult ClearAreaPeds();                              // row 271
+	ActionResult ClearAreaCops();                              // row 271
+	ActionResult ClearAreaVehicles();                          // row 271
+
 	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
 	// are the weather types the game documents.  Label for the UI, native
 	// name for the call - one table, one length.

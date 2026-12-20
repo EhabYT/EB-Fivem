@@ -205,6 +205,20 @@ namespace Game
 	static const uint64_t HASH_GET_VEHICLE_LIVERY_COUNT       = 0x87B63E25A529D526ULL;
 	static const uint64_t HASH_SET_VEHICLE_LIVERY             = 0x60BF608F1B8CD1B6ULL;
 	static const uint64_t HASH_SET_VEHICLE_DOORS_LOCKED       = 0xB664292EAECF7FA6ULL;
+	static const uint64_t HASH_SET_ENTITY_PROOFS              = 0xFAEE099C6F890BB8ULL;
+	static const uint64_t HASH_SET_PED_SUFFERS_CRITS          = 0xEBD76F2359F190ACULL;
+	static const uint64_t HASH_SET_ENTITY_ALPHA               = 0x44A0870B7E92D7C0ULL;
+	static const uint64_t HASH_SET_ENTITY_COLLISION           = 0x1A9205C1B9EE827FULL;
+	static const uint64_t HASH_FREEZE_ENTITY_POSITION         = 0x428CA6DBD1094446ULL;
+	static const uint64_t HASH_SET_PED_MOVE_RATE_OVERRIDE     = 0x085BF80FA50A39D1ULL;
+	static const uint64_t HASH_SET_POLICE_RADAR_BLIPS         = 0x43286D561B72B8BFULL;
+	static const uint64_t HASH_SET_CREATE_RANDOM_COPS         = 0x102E68B2024D536DULL;
+	static const uint64_t HASH_SET_PED_DROPS_WEAPONS_DEAD     = 0x476AE72C1D19D1A8ULL;
+	static const uint64_t HASH_SET_ENTITY_ONLY_DMG_PLAYER     = 0x79F020FF9EDC0748ULL;
+	static const uint64_t HASH_CLEAR_PED_BLOOD_DAMAGE         = 0x8FE22675A5A45817ULL;
+	static const uint64_t HASH_CLEAR_AREA_OF_PEDS             = 0xBE31FD6CE464AC59ULL;
+	static const uint64_t HASH_CLEAR_AREA_OF_COPS             = 0x04F8FC8FCF58F88DULL;
+	static const uint64_t HASH_CLEAR_AREA_OF_VEHICLES         = 0x01C7B9B38428AEB6ULL;
 
 	// ------------------------------------------------------------------
 	// Bridge state
@@ -1670,5 +1684,142 @@ namespace Game
 		c.PushI(vehicle);
 		c.PushI(doorLockStatus);
 		CallRaw(HASH_SET_VEHICLE_DOORS_LOCKED, c);
+	}
+
+	void SetEntityProofs(int entity, bool bulletProof, bool fireProof,
+		bool explosionProof, bool collisionProof, bool meleeProof,
+		bool steamProof, bool waterProof)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(bulletProof ? 1 : 0);
+		c.PushI(fireProof ? 1 : 0);
+		c.PushI(explosionProof ? 1 : 0);
+		c.PushI(collisionProof ? 1 : 0);
+		c.PushI(meleeProof ? 1 : 0);
+		c.PushI(steamProof ? 1 : 0);
+		c.PushI(1);   // dontResetOnCleanup - the value the docs' sample uses
+		c.PushI(waterProof ? 1 : 0);
+		CallRaw(HASH_SET_ENTITY_PROOFS, c);
+	}
+
+	void SetPedSuffersCriticalHits(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_SUFFERS_CRITS, c);
+	}
+
+	void SetEntityAlpha(int entity, int alphaLevel, bool skin)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(alphaLevel);
+		c.PushI(skin ? 1 : 0);
+		CallRaw(HASH_SET_ENTITY_ALPHA, c);
+	}
+
+	void SetEntityCollision(int entity, bool toggle, bool keepPhysics)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(toggle ? 1 : 0);
+		c.PushI(keepPhysics ? 1 : 0);
+		CallRaw(HASH_SET_ENTITY_COLLISION, c);
+	}
+
+	void FreezeEntityPosition(int entity, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_FREEZE_ENTITY_POSITION, c);
+	}
+
+	void SetPedMoveRateOverride(int ped, float value)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushF(value);
+		CallRaw(HASH_SET_PED_MOVE_RATE_OVERRIDE, c);
+	}
+
+	void SetPoliceRadarBlips(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_POLICE_RADAR_BLIPS, c);
+	}
+
+	void SetCreateRandomCops(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_CREATE_RANDOM_COPS, c);
+	}
+
+	void SetPedDropsWeaponsWhenDead(int ped, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_PED_DROPS_WEAPONS_DEAD, c);
+	}
+
+	void SetEntityOnlyDamagedByPlayer(int entity, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_ENTITY_ONLY_DMG_PLAYER, c);
+	}
+
+	void ClearPedBloodDamage(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		CallRaw(HASH_CLEAR_PED_BLOOD_DAMAGE, c);
+	}
+
+	void ClearAreaOfPeds(float x, float y, float z, float radius, int flags)
+	{
+		CallCtx c;
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushF(radius);
+		c.PushI(flags);
+		CallRaw(HASH_CLEAR_AREA_OF_PEDS, c);
+	}
+
+	void ClearAreaOfCops(float x, float y, float z, float radius, int flags)
+	{
+		CallCtx c;
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushF(radius);
+		c.PushI(flags);
+		CallRaw(HASH_CLEAR_AREA_OF_COPS, c);
+	}
+
+	void ClearAreaOfVehicles(float x, float y, float z, float radius)
+	{
+		CallCtx c;
+		c.PushF(x);
+		c.PushF(y);
+		c.PushF(z);
+		c.PushF(radius);
+		// The six trailing toggles the docs' examples pass as false; the
+		// trailing Any is left 0.
+		c.PushI(0);
+		c.PushI(0);
+		c.PushI(0);
+		c.PushI(0);
+		c.PushI(0);
+		c.PushI(0);
+		c.PushI(0);
+		CallRaw(HASH_CLEAR_AREA_OF_VEHICLES, c);
 	}
 }

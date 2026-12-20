@@ -69,6 +69,15 @@ namespace Features
 	static bool g_sneakWasOn = false;    // row 268
 	static bool g_noradarWasOn = false;  // row 268
 	static bool g_neonWasOn = false;     // row 270
+	static bool g_proofsWasOn = false;   // row 271
+	static bool g_ncritWasOn = false;    // row 271
+	static bool g_oplayWasOn = false;    // row 271
+	static bool g_ncollWasOn = false;    // row 271
+	static bool g_freezeWasOn = false;   // row 271
+	static bool g_walkWasOn = false;     // row 271
+	static bool g_hblipWasOn = false;    // row 271
+	static bool g_ncopWasOn = false;     // row 271
+	static bool g_keepwWasOn = false;    // row 271
 
 	// Teleporting and flying move the vehicle the player is seated in, not
 	// just the ped - moving the ped alone leaves the vehicle behind (row 268).
@@ -156,7 +165,10 @@ namespace Features
 				|| g_driftWasOn || g_weatherWasOn || g_noexplWasOn || g_vdmgWasOn
 				|| g_ivdmgWasOn || g_zerogWasOn || g_bigmapWasOn || g_hregenWasOn
 				|| g_hcapWasOn || g_noiseWasOn || g_slomoWasOn || g_sneakWasOn
-				|| g_noradarWasOn || g_neonWasOn)
+				|| g_noradarWasOn || g_neonWasOn
+				|| g_proofsWasOn || g_ncritWasOn || g_oplayWasOn || g_ncollWasOn
+				|| g_freezeWasOn || g_walkWasOn || g_hblipWasOn || g_ncopWasOn
+				|| g_keepwWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
@@ -168,6 +180,9 @@ namespace Features
 				g_hcapWasOn = g_noiseWasOn = g_slomoWasOn = g_sneakWasOn = false;
 				g_noradarWasOn = false;
 				g_neonWasOn = false;
+				g_proofsWasOn = g_ncritWasOn = g_oplayWasOn = g_ncollWasOn = false;
+				g_freezeWasOn = g_walkWasOn = g_hblipWasOn = g_ncopWasOn = false;
+				g_keepwWasOn = false;
 			}
 			return;
 		}
@@ -289,6 +304,115 @@ namespace Features
 		{
 			Game::SetRunSprintMultiplierForPlayer(player, 1.0f);
 			g_runWasOn = false;
+		}
+
+		// ---- proofs: seven documented damage classes (row 271) ----
+		if (gp.ProofBullet || gp.ProofFire || gp.ProofExplosion || gp.ProofCollision
+			|| gp.ProofMelee || gp.ProofSteam || gp.ProofWater)
+		{
+			Game::SetEntityProofs(myPed,
+				gp.ProofBullet != 0, gp.ProofFire != 0, gp.ProofExplosion != 0,
+				gp.ProofCollision != 0, gp.ProofMelee != 0, gp.ProofSteam != 0,
+				gp.ProofWater != 0);
+			g_proofsWasOn = true;
+		}
+		else if (g_proofsWasOn)
+		{
+			Game::SetEntityProofs(myPed, false, false, false, false, false, false, false);
+			g_proofsWasOn = false;
+		}
+
+		if (gp.NoCrit)
+		{
+			Game::SetPedSuffersCriticalHits(myPed, false);
+			g_ncritWasOn = true;
+		}
+		else if (g_ncritWasOn)
+		{
+			Game::SetPedSuffersCriticalHits(myPed, true);
+			g_ncritWasOn = false;
+		}
+
+		if (gp.OnlyPlayerDamage)
+		{
+			Game::SetEntityOnlyDamagedByPlayer(myPed, true);
+			g_oplayWasOn = true;
+		}
+		else if (g_oplayWasOn)
+		{
+			Game::SetEntityOnlyDamagedByPlayer(myPed, false);
+			g_oplayWasOn = false;
+		}
+
+		// keepPhysics stays on so the ped does not fall through the world.
+		if (gp.NoCollision)
+		{
+			Game::SetEntityCollision(myPed, false, true);
+			g_ncollWasOn = true;
+		}
+		else if (g_ncollWasOn)
+		{
+			Game::SetEntityCollision(myPed, true, true);
+			g_ncollWasOn = false;
+		}
+
+		if (gp.FreezePos)
+		{
+			Game::FreezeEntityPosition(myPed, true);
+			g_freezeWasOn = true;
+		}
+		else if (g_freezeWasOn)
+		{
+			Game::FreezeEntityPosition(myPed, false);
+			g_freezeWasOn = false;
+		}
+
+		if (gp.KeepWeapons)
+		{
+			Game::SetPedDropsWeaponsWhenDead(myPed, false);
+			g_keepwWasOn = true;
+		}
+		else if (g_keepwWasOn)
+		{
+			Game::SetPedDropsWeaponsWhenDead(myPed, true);
+			g_keepwWasOn = false;
+		}
+
+		// ---- walk speed multiplier, 100% = stock (row 271) ----
+		// The native docs say the override "needs to be looped", so this is a
+		// per-frame re-assert like the run-speed multiplier above.
+		if (gp.WalkSpeed != 100)
+		{
+			Game::SetPedMoveRateOverride(myPed, (float)gp.WalkSpeed / 100.0f);
+			g_walkWasOn = true;
+		}
+		else if (g_walkWasOn)
+		{
+			Game::SetPedMoveRateOverride(myPed, 1.0f);
+			g_walkWasOn = false;
+		}
+
+		// ---- police presentation (row 271) ----
+		if (gp.HideCopBlips)
+		{
+			Game::SetPoliceRadarBlips(false);
+			g_hblipWasOn = true;
+		}
+		else if (g_hblipWasOn)
+		{
+			Game::SetPoliceRadarBlips(true);
+			g_hblipWasOn = false;
+		}
+
+		if (gp.NoRandomCops)
+		{
+			Game::SetCreateRandomCops(false);
+			g_ncopWasOn = true;
+		}
+		else if (g_ncopWasOn)
+		{
+			Game::SetCreateRandomCops(true);
+			g_ncopWasOn = false;
 		}
 
 		// ---- night / thermal vision overlays (row 263) ----
@@ -1595,4 +1719,51 @@ namespace Features
 			return 0;
 		return Game::GetVehicleLiveryCount(vehicle);
 	}
+
+
+	ActionResult SetTransparency(int alpha)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		Game::SetEntityAlpha(myPed, alpha, false);   // skin=false: alpha covers everything
+		return ActionResult::Ok;
+	}
+
+	ActionResult CleanPed()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		Game::ClearPedBloodDamage(myPed);
+		return ActionResult::Ok;
+	}
+
+	// The clear actions erase the world around the player inside the Clear
+	// radius setting.  Flags follow the docs' own samples (peds/cops: 1).
+	static ActionResult ClearAreaNear(int kind)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+		const float radius = (float)Settings::Current.Gameplay.ClearRadius;
+		if (kind == 0)
+			Game::ClearAreaOfPeds(pos.x, pos.y, pos.z, radius, 1);
+		else if (kind == 1)
+			Game::ClearAreaOfCops(pos.x, pos.y, pos.z, radius, 1);
+		else
+			Game::ClearAreaOfVehicles(pos.x, pos.y, pos.z, radius);
+		return ActionResult::Ok;
+	}
+
+	ActionResult ClearAreaPeds()     { return ClearAreaNear(0); }
+	ActionResult ClearAreaCops()     { return ClearAreaNear(1); }
+	ActionResult ClearAreaVehicles() { return ClearAreaNear(2); }
 }

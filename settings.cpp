@@ -199,6 +199,24 @@ namespace Settings
 			g.Livery      = GetPrivateProfileIntA("gameplay", "liv", g.Livery, path.c_str());
 			g.DoorLock    = GetPrivateProfileIntA("gameplay", "lock", g.DoorLock, path.c_str());
 			g.DirtLevel   = GetPrivateProfileIntA("gameplay", "dirt", g.DirtLevel, path.c_str());
+			// eighth batch (row 271) - proofs, entity physics, area control
+			g.ProofBullet    = GetPrivateProfileIntA("gameplay", "prbul", g.ProofBullet, path.c_str());
+			g.ProofFire      = GetPrivateProfileIntA("gameplay", "prfir", g.ProofFire, path.c_str());
+			g.ProofExplosion = GetPrivateProfileIntA("gameplay", "prexp", g.ProofExplosion, path.c_str());
+			g.ProofCollision = GetPrivateProfileIntA("gameplay", "prcol", g.ProofCollision, path.c_str());
+			g.ProofMelee     = GetPrivateProfileIntA("gameplay", "prmel", g.ProofMelee, path.c_str());
+			g.ProofSteam     = GetPrivateProfileIntA("gameplay", "prstm", g.ProofSteam, path.c_str());
+			g.ProofWater     = GetPrivateProfileIntA("gameplay", "prwat", g.ProofWater, path.c_str());
+			g.NoCrit           = GetPrivateProfileIntA("gameplay", "ncrit", g.NoCrit, path.c_str());
+			g.OnlyPlayerDamage = GetPrivateProfileIntA("gameplay", "oplay", g.OnlyPlayerDamage, path.c_str());
+			g.Transparency     = GetPrivateProfileIntA("gameplay", "trans", g.Transparency, path.c_str());
+			g.NoCollision      = GetPrivateProfileIntA("gameplay", "nocoll", g.NoCollision, path.c_str());
+			g.FreezePos        = GetPrivateProfileIntA("gameplay", "frzpos", g.FreezePos, path.c_str());
+			g.WalkSpeed        = GetPrivateProfileIntA("gameplay", "wkspd", g.WalkSpeed, path.c_str());
+			g.KeepWeapons      = GetPrivateProfileIntA("gameplay", "keepw", g.KeepWeapons, path.c_str());
+			g.HideCopBlips     = GetPrivateProfileIntA("gameplay", "hblip", g.HideCopBlips, path.c_str());
+			g.NoRandomCops     = GetPrivateProfileIntA("gameplay", "ncop", g.NoRandomCops, path.c_str());
+			g.ClearRadius      = GetPrivateProfileIntA("gameplay", "crad", g.ClearRadius, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -305,6 +323,23 @@ namespace Settings
 			if (g.Livery < 0 || g.Livery > 99) g.Livery = 0;
 			if (g.DoorLock < 0 || g.DoorLock > 10) g.DoorLock = 0;
 			if (g.DirtLevel < 0 || g.DirtLevel > 15) g.DirtLevel = 0;
+			g.ProofBullet = g.ProofBullet ? 1 : 0;
+			g.ProofFire = g.ProofFire ? 1 : 0;
+			g.ProofExplosion = g.ProofExplosion ? 1 : 0;
+			g.ProofCollision = g.ProofCollision ? 1 : 0;
+			g.ProofMelee = g.ProofMelee ? 1 : 0;
+			g.ProofSteam = g.ProofSteam ? 1 : 0;
+			g.ProofWater = g.ProofWater ? 1 : 0;
+			g.NoCrit = g.NoCrit ? 1 : 0;
+			g.OnlyPlayerDamage = g.OnlyPlayerDamage ? 1 : 0;
+			if (g.Transparency < 0 || g.Transparency > 255) g.Transparency = 255;
+			g.NoCollision = g.NoCollision ? 1 : 0;
+			g.FreezePos = g.FreezePos ? 1 : 0;
+			if (g.WalkSpeed < 10 || g.WalkSpeed > 1000) g.WalkSpeed = 100;
+			g.KeepWeapons = g.KeepWeapons ? 1 : 0;
+			g.HideCopBlips = g.HideCopBlips ? 1 : 0;
+			g.NoRandomCops = g.NoRandomCops ? 1 : 0;
+			if (g.ClearRadius < 10 || g.ClearRadius > 500) g.ClearRadius = 100;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -495,6 +530,24 @@ namespace Settings
 			ok = WriteInt("gameplay", "liv", g.Livery) && ok;
 			ok = WriteInt("gameplay", "lock", g.DoorLock) && ok;
 			ok = WriteInt("gameplay", "dirt", g.DirtLevel) && ok;
+			// eighth batch (row 271) - proofs, entity physics, area control
+			ok = WriteInt("gameplay", "prbul", g.ProofBullet) && ok;
+			ok = WriteInt("gameplay", "prfir", g.ProofFire) && ok;
+			ok = WriteInt("gameplay", "prexp", g.ProofExplosion) && ok;
+			ok = WriteInt("gameplay", "prcol", g.ProofCollision) && ok;
+			ok = WriteInt("gameplay", "prmel", g.ProofMelee) && ok;
+			ok = WriteInt("gameplay", "prstm", g.ProofSteam) && ok;
+			ok = WriteInt("gameplay", "prwat", g.ProofWater) && ok;
+			ok = WriteInt("gameplay", "ncrit", g.NoCrit) && ok;
+			ok = WriteInt("gameplay", "oplay", g.OnlyPlayerDamage) && ok;
+			ok = WriteInt("gameplay", "trans", g.Transparency) && ok;
+			ok = WriteInt("gameplay", "nocoll", g.NoCollision) && ok;
+			ok = WriteInt("gameplay", "frzpos", g.FreezePos) && ok;
+			ok = WriteInt("gameplay", "wkspd", g.WalkSpeed) && ok;
+			ok = WriteInt("gameplay", "keepw", g.KeepWeapons) && ok;
+			ok = WriteInt("gameplay", "hblip", g.HideCopBlips) && ok;
+			ok = WriteInt("gameplay", "ncop", g.NoRandomCops) && ok;
+			ok = WriteInt("gameplay", "crad", g.ClearRadius) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

@@ -1321,6 +1321,21 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Invisibility", False)
     ry = gtoggle(rx0, ry, "No ragdoll", False)
     ry = gtoggle(rx0, ry, "Never drown", False)
+    ry = gtoggle(rx0, ry, "Bullet proof", True)
+    ry = gtoggle(rx0, ry, "Fire proof", True)
+    ry = gtoggle(rx0, ry, "Explosion proof", True)
+    ry = gtoggle(rx0, ry, "Collision proof", False)
+    ry = gtoggle(rx0, ry, "Melee proof", True)
+    ry = gtoggle(rx0, ry, "Steam proof", False)
+    ry = gtoggle(rx0, ry, "Water proof", True)
+    ry = gtoggle(rx0, ry, "No critical hits", True)
+    ry = gtoggle(rx0, ry, "Only player damage", False)
+    ry = gslider(rx0, rx1, ry, "Transparency", "80", 80 / 255.0)
+    ry = gtoggle(rx0, ry, "No collision", False)
+    ry = gtoggle(rx0, ry, "Freeze position", False)
+    ry = gtoggle(rx0, ry, "Keep weapons on death", True)
+    ry = gslider(rx0, rx1, ry, "Walk speed", "120%", (120 - 10) / 990.0)
+    ry = gaction(rx0, rx1, ry, "Clean ped", "Clean")
     ry = gtoggle(rx0, ry, "Zero gravity", True)
     ry = gslider(rx0, rx1, ry, "Run speed", "150%", (150 - 100) / 200.0)
     ry = gslider(rx0, rx1, ry, "Fast swim", "200%", (200 - 100) / 200.0)
@@ -1399,6 +1414,12 @@ elif TAB == "gameplay":
     ry = gslider(rx0, rx1, ry, "Parked vehicle density", "120%", 120 / 200.0)
     ry = gcombo(rx0, rx1, ry, "Weather", "Rain")
     ry = gaction(rx0, rx1, ry, "Random weather", "Roll")
+    ry = gtoggle(rx0, ry, "Hide police blips", True)
+    ry = gtoggle(rx0, ry, "No random cops", False)
+    ry = gslider(rx0, rx1, ry, "Clear radius", "100 m", (100 - 10) / 490.0)
+    ry = gaction(rx0, rx1, ry, "Clear peds in radius", "Clear")
+    ry = gaction(rx0, rx1, ry, "Clear cops in radius", "Clear")
+    ry = gaction(rx0, rx1, ry, "Clear vehicles in radius", "Clear")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Overlay")
     ry = gsep(rx0, rx1, ry)
@@ -1438,6 +1459,10 @@ elif TAB == "gameplay":
               "Incoming vehicle damage",
               "Player", "Never wanted", "Wanted level", "Police ignore",
               "Everyone ignore", "Invisibility", "No ragdoll", "Never drown",
+              "Bullet proof", "Fire proof", "Explosion proof", "Collision proof",
+              "Melee proof", "Steam proof", "Water proof", "No critical hits",
+              "Only player damage", "Transparency", "No collision",
+              "Freeze position", "Keep weapons on death", "Walk speed", "Clean ped",
               "Zero gravity", "Run speed", "Fast swim", "Health regen",
               "Health regen limit", "Noise level", "Sneaking noise",
               "Infinite stamina",
@@ -1463,6 +1488,9 @@ elif TAB == "gameplay":
               "World", "Time of day", "Freeze time", "Slow motion",
               "Traffic density", "Ped density", "Parked vehicle density",
               "Weather", "Random weather",
+              "Hide police blips", "No random cops", "Clear radius",
+              "Clear peds in radius", "Clear cops in radius",
+              "Clear vehicles in radius",
               "Crosshair", "Crosshair style",
               "Crosshair size", "Aim FOV circle", "Night vision",
               "Thermal vision", "Hide HUD", "Hide radar", "Big map"):

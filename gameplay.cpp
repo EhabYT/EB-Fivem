@@ -464,6 +464,55 @@ namespace Gameplay
 			if (ToggleInt("No ragdoll", &gp.NoRagdoll)) Settings::Save();
 			if (ToggleInt("Never drown", &gp.NeverDrown,
 				"You do not run out of breath or die underwater.")) Settings::Save();
+			if (ToggleInt("Bullet proof", &gp.ProofBullet,
+				"No bullet damage.")) Settings::Save();
+			if (ToggleInt("Fire proof", &gp.ProofFire,
+				"No fire damage.")) Settings::Save();
+			if (ToggleInt("Explosion proof", &gp.ProofExplosion,
+				"No explosion damage.")) Settings::Save();
+			if (ToggleInt("Collision proof", &gp.ProofCollision,
+				"No collision damage.")) Settings::Save();
+			if (ToggleInt("Melee proof", &gp.ProofMelee,
+				"No melee damage.")) Settings::Save();
+			if (ToggleInt("Steam proof", &gp.ProofSteam,
+				"No steam damage.")) Settings::Save();
+			if (ToggleInt("Water proof", &gp.ProofWater,
+				"Water damage, not drowning - Never drown covers the breath meter."))
+				Settings::Save();
+			if (ToggleInt("No critical hits", &gp.NoCrit,
+				"Headshots hit like torso shots (the documented effect).")) Settings::Save();
+			if (ToggleInt("Only player damage", &gp.OnlyPlayerDamage,
+				"Only players can hurt you - NPCs and the world cannot.")) Settings::Save();
+			StyleSlider("Transparency", "###gp_alpha", &gp.Transparency, 0, 255, "%.0f",
+				[]() { return Features::SetTransparency(
+					Settings::Current.Gameplay.Transparency); },
+				"0 = invisible, 255 = opaque. The game updates alpha in steps of 51.");
+			if (ToggleInt("No collision", &gp.NoCollision,
+				"Walk through props and vehicles - physics stay on, so you do not fall through the world."))
+				Settings::Save();
+			if (ToggleInt("Freeze position", &gp.FreezePos,
+				"Locks your coordinates; teleports still move you (the documented behaviour)."))
+				Settings::Save();
+			if (ToggleInt("Keep weapons on death", &gp.KeepWeapons,
+				"Your ped drops no weapons when killed.")) Settings::Save();
+			if (SliderRow("Walk speed", "###gp_wkspd", &gp.WalkSpeed, 10, 1000, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ActionRow("Clean ped", "Clean", "###gp_cleanped",
+				"Washes the blood and damage decals off your ped."))
+			{
+				switch (Features::CleanPed())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: ped cleaned.");
+					Toasts::Push(Toasts::Success, "Ped cleaned.");
+					break;
+				default:
+					Activity::Push("Gameplay: clean refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+
 			if (ToggleInt("Zero gravity", &gp.ZeroGravity,
 				"Gravity stops acting on you - you keep whatever momentum you have."))
 				Settings::Save();
@@ -1066,6 +1115,59 @@ namespace Gameplay
 					break;
 				}
 			}
+			if (ToggleInt("Hide police blips", &gp.HideCopBlips,
+				"The police no longer show on the minimap (the documented effect)."))
+				Settings::Save();
+			if (ToggleInt("No random cops", &gp.NoRandomCops,
+				"The game stops spawning random police patrols.")) Settings::Save();
+			if (SliderRow("Clear radius", "###gp_crad", &gp.ClearRadius, 10, 500, "%.0f m"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (ActionRow("Clear peds in radius", "Clear", "###gp_clrpeds",
+				"Removes every ped inside the radius above."))
+			{
+				switch (Features::ClearAreaPeds())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: area peds cleared.");
+					Toasts::Push(Toasts::Success, "Peds cleared.");
+					break;
+				default:
+					Activity::Push("Gameplay: clear refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Clear cops in radius", "Clear", "###gp_clrcops",
+				"Removes every police unit inside the radius above."))
+			{
+				switch (Features::ClearAreaCops())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: area cops cleared.");
+					Toasts::Push(Toasts::Success, "Cops cleared.");
+					break;
+				default:
+					Activity::Push("Gameplay: clear refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Clear vehicles in radius", "Clear", "###gp_clrvehs",
+				"Removes every vehicle inside the radius above."))
+			{
+				switch (Features::ClearAreaVehicles())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: area vehicles cleared.");
+					Toasts::Push(Toasts::Success, "Vehicles cleared.");
+					break;
+				default:
+					Activity::Push("Gameplay: clear refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Overlay", "##gp_seperator_ovl");
