@@ -166,6 +166,18 @@ namespace Game
 	static const uint64_t HASH_HIDE_HUD_AND_RADAR_THIS_FRAME  = 0x719FF505F097FD20ULL;
 	static const uint64_t HASH_SET_BIGMAP_ACTIVE              = 0x231C8F89D0539D8FULL;
 
+	// Row 267 - fifth batch.  Same dual-source verification as before.
+	// (MAX_PERCENT is SetPlayerHealthRechargeLimit in the CFX docs - same
+	// hash in both databases.)
+	static const uint64_t HASH_SET_PLAYER_HEALTH_RECHARGE_MUL = 0x5DB660B38DD98A31ULL;
+	static const uint64_t HASH_SET_PLAYER_HEALTH_RECHARGE_MAX = 0xC388A0F065F5BC34ULL;
+	static const uint64_t HASH_SET_PLAYER_NOISE_MULTIPLIER    = 0xDB89EF50FF25FCE9ULL;
+	static const uint64_t HASH_CLEAR_PED_TASKS_IMMEDIATELY    = 0xAAA34F8A7CB32098ULL;
+	static const uint64_t HASH_STOP_ENTITY_FIRE               = 0x7F0DD2EBBB651AFFULL;
+	static const uint64_t HASH_SET_PED_DENSITY_MULT_THIS_FRAME = 0x95E3D6257B166CF2ULL;
+	static const uint64_t HASH_SET_VEH_DENSITY_MULT_THIS_FRAME = 0x245A6883D966D537ULL;
+	static const uint64_t HASH_SET_NEW_WAYPOINT               = 0xFE43368D2AA4F2FCULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -1352,5 +1364,67 @@ namespace Game
 		c.PushI(toggleBigMap ? 1 : 0);
 		c.PushI(showFullMap ? 1 : 0);
 		CallRaw(HASH_SET_BIGMAP_ACTIVE, c);
+	}
+
+	// ---- row 267: fifth batch ---------------------------------------
+
+	void SetPlayerHealthRechargeMultiplier(int player, float regenRate)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(regenRate);
+		CallRaw(HASH_SET_PLAYER_HEALTH_RECHARGE_MUL, c);
+	}
+
+	void SetPlayerHealthRechargeMaxPercent(int player, float limit)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(limit);
+		CallRaw(HASH_SET_PLAYER_HEALTH_RECHARGE_MAX, c);
+	}
+
+	void SetPlayerNoiseMultiplier(int player, float multiplier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_PLAYER_NOISE_MULTIPLIER, c);
+	}
+
+	void ClearPedTasksImmediately(int ped)
+	{
+		CallCtx c;
+		c.PushI(ped);
+		CallRaw(HASH_CLEAR_PED_TASKS_IMMEDIATELY, c);
+	}
+
+	void StopEntityFire(int entity)
+	{
+		CallCtx c;
+		c.PushI(entity);
+		CallRaw(HASH_STOP_ENTITY_FIRE, c);
+	}
+
+	void SetPedDensityMultiplierThisFrame(float multiplier)
+	{
+		CallCtx c;
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_PED_DENSITY_MULT_THIS_FRAME, c);
+	}
+
+	void SetVehicleDensityMultiplierThisFrame(float multiplier)
+	{
+		CallCtx c;
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_VEH_DENSITY_MULT_THIS_FRAME, c);
+	}
+
+	void SetNewWaypoint(float x, float y)
+	{
+		CallCtx c;
+		c.PushF(x);
+		c.PushF(y);
+		CallRaw(HASH_SET_NEW_WAYPOINT, c);
 	}
 }

@@ -195,4 +195,18 @@ namespace Game
 	// HUD (row 266).
 	void   HideHudAndRadarThisFrame();
 	void   SetBigmapActive(bool toggleBigMap, bool showFullMap);
+
+	// Player / ped, fifth batch (row 267).
+	void   SetPlayerHealthRechargeMultiplier(int player, float regenRate);
+	void   SetPlayerHealthRechargeMaxPercent(int player, float limit);
+	void   SetPlayerNoiseMultiplier(int player, float multiplier);
+	void   ClearPedTasksImmediately(int ped);
+	void   StopEntityFire(int entity);
+
+	// World density, one-frame effects (row 267).
+	void   SetPedDensityMultiplierThisFrame(float multiplier);
+	void   SetVehicleDensityMultiplierThisFrame(float multiplier);
+
+	// HUD, fifth batch (row 267).
+	void   SetNewWaypoint(float x, float y);
 }

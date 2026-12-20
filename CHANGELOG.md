@@ -17,6 +17,32 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Regeneration, noise, density and five one-shot helpers (row 267)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options.
+  Three multiplier sliders on the Player side: health regen rate (0-200% over
+  `SET_PLAYER_HEALTH_RECHARGE_MULTIPLIER`), health regen limit (0-100% over
+  `SET_PLAYER_HEALTH_RECHARGE_MAX_PERCENT` - the CFX docs call the same native
+  SetPlayerHealthRechargeLimit) and noise level (0-200% over
+  `SET_PLAYER_NOISE_MULTIPLIER`); all restore 1.0 on disable.  Two World
+  sliders drive traffic and ped density through the one-frame
+  `SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME` /
+  `SET_PED_DENSITY_MULTIPLIER_THIS_FRAME` natives (self-expiring, off = stop
+  re-asserting).  Five one-shot buttons round it out: set waypoint here
+  (`SET_NEW_WAYPOINT` at the player position), bring closest vehicle (nearest
+  vehicle within 30 m moved in front of you, on the ground), upright vehicle
+  (`SET_VEHICLE_ON_GROUND_PROPERLY`), reset ped
+  (`CLEAR_PED_TASKS_IMMEDIATELY`) and extinguish (`STOP_ENTITY_FIRE`).  A fire
+  rate slider was deliberately not shipped: `SET_PED_SHOOT_RATE`'s stock value
+  is not documented, so no honest restore value or percentage mapping exists.
+  All eight new native hashes were verified against
+  alloc8or/gta5-nativedb-data AND citizenfx/natives - both lists agree.
+  Preferences persist under `[gameplay]` (`hregen`, `hcap`, `noise`, `tdens`,
+  `pdens`) and the gameplay preview grew the matching rows.  Verified by the
+  full 20-TU cross-compile for `x86_64-windows-gnu`, the api sweep over 45 root
+  files and the preview generator's own layout asserts; none of it has run
+  against a live client, and the README says so.
+
 ## Spawn vehicles, change models, and eight more options (row 266)
 - `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
   `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options,

@@ -411,6 +411,12 @@ namespace Gameplay
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Fast swim", "###gp_swim", &gp.FastSwim, 100, 300, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Health regen", "###gp_hregen", &gp.HealthRegen, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Health regen limit", "###gp_hcap", &gp.HealthRegenCap, 0, 100, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Noise level", "###gp_noise", &gp.NoiseLevel, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (ToggleInt("Infinite stamina", &gp.InfiniteStamina,
 				"Stamina stays full while this is on.")) Settings::Save();
 			if (ToggleInt("Auto revive", &gp.AutoRevive,
@@ -478,6 +484,36 @@ namespace Gameplay
 					break;
 				}
 			}
+			if (ActionRow("Extinguish", "Out", "###gp_exting",
+				"Puts out the flames on you."))
+			{
+				switch (Features::Extinguish())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: fire put out.");
+					Toasts::Push(Toasts::Success, "Fire put out.");
+					break;
+				default:
+					Activity::Push("Gameplay: extinguish refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Reset ped", "Reset", "###gp_resped",
+				"Stops whatever animation or task your ped is stuck in."))
+			{
+				switch (Features::ResetPed())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: ped tasks cleared.");
+					Toasts::Push(Toasts::Success, "Ped reset.");
+					break;
+				default:
+					Activity::Push("Gameplay: reset refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 			if (ActionRow("Teleport forward", "Go", "###gp_tpforward",
 				"Moves you 10 metres in the direction you face."))
 			{
@@ -489,6 +525,21 @@ namespace Gameplay
 					break;
 				default:
 					Activity::Push("Gameplay: teleport refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Set waypoint here", "Mark", "###gp_wpthere",
+				"Drops a map waypoint where you are standing."))
+			{
+				switch (Features::SetWaypointHere())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: waypoint set at your position.");
+					Toasts::Push(Toasts::Success, "Waypoint set here.");
+					break;
+				default:
+					Activity::Push("Gameplay: waypoint refused - the bridge is not connected.");
 					Toasts::Push(Toasts::Warn, "Native bridge not available.");
 					break;
 				}
@@ -591,6 +642,25 @@ namespace Gameplay
 					break;
 				}
 			}
+			if (ActionRow("Bring closest vehicle", "Bring", "###gp_bringveh",
+				"Moves the nearest vehicle in front of you."))
+			{
+				switch (Features::BringClosestVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: brought the closest vehicle.");
+					Toasts::Push(Toasts::Success, "Vehicle brought to you.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: bring refused - no vehicle nearby.");
+					Toasts::Push(Toasts::Warn, "No vehicle nearby.");
+					break;
+				default:
+					Activity::Push("Gameplay: bring refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 			if (ActionRow("Delete vehicle", "Delete", "###gp_delveh",
 				"Removes the vehicle you are in from the world."))
 			{
@@ -606,6 +676,25 @@ namespace Gameplay
 					break;
 				default:
 					Activity::Push("Gameplay: delete refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Upright vehicle", "Upright", "###gp_upright",
+				"Sets a flipped vehicle back on its wheels."))
+			{
+				switch (Features::UprightVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle set upright.");
+					Toasts::Push(Toasts::Success, "Vehicle set upright.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: upright refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to upright.");
+					break;
+				default:
+					Activity::Push("Gameplay: upright refused - the bridge is not connected.");
 					Toasts::Push(Toasts::Warn, "Native bridge not available.");
 					break;
 				}
@@ -653,6 +742,10 @@ namespace Gameplay
 			}
 			if (ToggleInt("Freeze time", &gp.FreezeTime,
 				"Holds the clock at the hour above.")) Settings::Save();
+			if (SliderRow("Traffic density", "###gp_tdens", &gp.TrafficDensity, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Ped density", "###gp_pdens", &gp.PedDensity, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			{
 				static const char* kWeatherLabels[12] = { nullptr };
 				if (!kWeatherLabels[0])

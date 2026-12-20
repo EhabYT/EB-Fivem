@@ -61,6 +61,9 @@ namespace Features
 	static bool g_ivdmgWasOn = false;    // row 266
 	static bool g_zerogWasOn = false;    // row 266
 	static bool g_bigmapWasOn = false;   // row 266
+	static bool g_hregenWasOn = false;   // row 267
+	static bool g_hcapWasOn = false;     // row 267
+	static bool g_noiseWasOn = false;    // row 267
 
 	// ---- async model load (row 266) ---------------------------------
 	// Model streaming takes several frames, so SpawnVehicle / ChangeModel
@@ -138,7 +141,8 @@ namespace Features
 				|| g_clipWasOn || g_bptiresWasOn || g_mdmgWasOn || g_idmgWasOn
 				|| g_everyWasOn || g_drownWasOn || g_swimWasOn || g_invisVehWasOn
 				|| g_driftWasOn || g_weatherWasOn || g_noexplWasOn || g_vdmgWasOn
-				|| g_ivdmgWasOn || g_zerogWasOn || g_bigmapWasOn)
+				|| g_ivdmgWasOn || g_zerogWasOn || g_bigmapWasOn || g_hregenWasOn
+				|| g_hcapWasOn || g_noiseWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
@@ -146,7 +150,8 @@ namespace Features
 				g_clipWasOn = g_bptiresWasOn = g_mdmgWasOn = g_idmgWasOn = false;
 				g_everyWasOn = g_drownWasOn = g_swimWasOn = g_invisVehWasOn = false;
 				g_driftWasOn = g_weatherWasOn = g_noexplWasOn = g_vdmgWasOn = false;
-				g_ivdmgWasOn = g_zerogWasOn = g_bigmapWasOn = false;
+				g_ivdmgWasOn = g_zerogWasOn = g_bigmapWasOn = g_hregenWasOn = false;
+				g_hcapWasOn = g_noiseWasOn = false;
 			}
 			return;
 		}
@@ -517,6 +522,46 @@ namespace Features
 			g_bigmapWasOn = false;
 		}
 
+		// ---- health regen rate / limit, 100% = stock (row 267) ----
+		if (gp.HealthRegen != 100)
+		{
+			Game::SetPlayerHealthRechargeMultiplier(player, (float)gp.HealthRegen / 100.0f);
+			g_hregenWasOn = true;
+		}
+		else if (g_hregenWasOn)
+		{
+			Game::SetPlayerHealthRechargeMultiplier(player, 1.0f);
+			g_hregenWasOn = false;
+		}
+		if (gp.HealthRegenCap != 100)
+		{
+			Game::SetPlayerHealthRechargeMaxPercent(player, (float)gp.HealthRegenCap / 100.0f);
+			g_hcapWasOn = true;
+		}
+		else if (g_hcapWasOn)
+		{
+			Game::SetPlayerHealthRechargeMaxPercent(player, 1.0f);
+			g_hcapWasOn = false;
+		}
+
+		// ---- noise level, 100% = stock (row 267) ----
+		if (gp.NoiseLevel != 100)
+		{
+			Game::SetPlayerNoiseMultiplier(player, (float)gp.NoiseLevel / 100.0f);
+			g_noiseWasOn = true;
+		}
+		else if (g_noiseWasOn)
+		{
+			Game::SetPlayerNoiseMultiplier(player, 1.0f);
+			g_noiseWasOn = false;
+		}
+
+		// ---- traffic / ped density (row 267) ---- one-frame, self-expiring
+		if (gp.TrafficDensity != 100)
+			Game::SetVehicleDensityMultiplierThisFrame((float)gp.TrafficDensity / 100.0f);
+		if (gp.PedDensity != 100)
+			Game::SetPedDensityMultiplierThisFrame((float)gp.PedDensity / 100.0f);
+
 		// ---- super jump ----
 		if (gp.SuperJump)
 			Game::SetSuperJumpThisFrame(player);
@@ -860,6 +905,73 @@ namespace Features
 		if (vehicle == 0)
 			return ActionResult::NoVehicle;
 		Game::DeleteEntity(vehicle);
+		return ActionResult::Ok;
+	}
+
+	// ---- one-shot actions (row 267) ---------------------------------
+
+	ActionResult SetWaypointHere()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+		Game::SetNewWaypoint(pos.x, pos.y);
+		return ActionResult::Ok;
+	}
+
+	ActionResult BringClosestVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+		const Game::Vec3 fwd = Game::GetEntityForwardVector(myPed);
+		const int veh = Game::GetClosestVehicle(pos.x, pos.y, pos.z, 30.0f);
+		if (veh == 0)
+			return ActionResult::NoVehicle;
+		Game::SetEntityCoords(veh, pos.x + fwd.x * 4.0f, pos.y + fwd.y * 4.0f, pos.z);
+		Game::SetVehicleOnGroundProperly(veh);
+		return ActionResult::Ok;
+	}
+
+	ActionResult UprightVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		Game::SetVehicleOnGroundProperly(vehicle);
+		return ActionResult::Ok;
+	}
+
+	ActionResult ResetPed()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		Game::ClearPedTasksImmediately(myPed);
+		return ActionResult::Ok;
+	}
+
+	ActionResult Extinguish()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		Game::StopEntityFire(myPed);
 		return ActionResult::Ok;
 	}
 }

@@ -90,6 +90,12 @@ namespace Settings
 		int BigMap               = 0;
 		int SpawnModel           = 0;    // 0..11 = Features::SpawnModelLabel
 		int ModelPick            = 0;    // 0..5  = Features::PlayerModelLabel
+		// fifth batch (row 267)
+		int HealthRegen   = 100;  // percent, 0..200 (100 = stock)
+		int HealthRegenCap = 100; // percent, 0..100 (100 = stock)
+		int NoiseLevel    = 100;  // percent, 0..200 (100 = stock)
+		int TrafficDensity = 100; // percent, 0..200 (100 = stock)
+		int PedDensity    = 100;  // percent, 0..200 (100 = stock)
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

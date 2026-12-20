@@ -163,6 +163,12 @@ namespace Settings
 			g.BigMap               = GetPrivateProfileIntA("gameplay", "bigmap", g.BigMap, path.c_str());
 			g.SpawnModel           = GetPrivateProfileIntA("gameplay", "spawnm", g.SpawnModel, path.c_str());
 			g.ModelPick            = GetPrivateProfileIntA("gameplay", "modelm", g.ModelPick, path.c_str());
+			// row 267 - fifth batch
+			g.HealthRegen    = GetPrivateProfileIntA("gameplay", "hregen", g.HealthRegen, path.c_str());
+			g.HealthRegenCap = GetPrivateProfileIntA("gameplay", "hcap", g.HealthRegenCap, path.c_str());
+			g.NoiseLevel     = GetPrivateProfileIntA("gameplay", "noise", g.NoiseLevel, path.c_str());
+			g.TrafficDensity = GetPrivateProfileIntA("gameplay", "tdens", g.TrafficDensity, path.c_str());
+			g.PedDensity     = GetPrivateProfileIntA("gameplay", "pdens", g.PedDensity, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -236,6 +242,11 @@ namespace Settings
 			if (g.IncomingVehicleDamage < 0 || g.IncomingVehicleDamage > 200) g.IncomingVehicleDamage = 100;
 			if (g.SpawnModel < 0 || g.SpawnModel > 11) g.SpawnModel = 0;
 			if (g.ModelPick < 0 || g.ModelPick > 5) g.ModelPick = 0;
+			if (g.HealthRegen < 0 || g.HealthRegen > 200) g.HealthRegen = 100;
+			if (g.HealthRegenCap < 0 || g.HealthRegenCap > 100) g.HealthRegenCap = 100;
+			if (g.NoiseLevel < 0 || g.NoiseLevel > 200) g.NoiseLevel = 100;
+			if (g.TrafficDensity < 0 || g.TrafficDensity > 200) g.TrafficDensity = 100;
+			if (g.PedDensity < 0 || g.PedDensity > 200) g.PedDensity = 100;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -390,6 +401,12 @@ namespace Settings
 			ok = WriteInt("gameplay", "bigmap", g.BigMap) && ok;
 			ok = WriteInt("gameplay", "spawnm", g.SpawnModel) && ok;
 			ok = WriteInt("gameplay", "modelm", g.ModelPick) && ok;
+			// row 267 - fifth batch
+			ok = WriteInt("gameplay", "hregen", g.HealthRegen) && ok;
+			ok = WriteInt("gameplay", "hcap", g.HealthRegenCap) && ok;
+			ok = WriteInt("gameplay", "noise", g.NoiseLevel) && ok;
+			ok = WriteInt("gameplay", "tdens", g.TrafficDensity) && ok;
+			ok = WriteInt("gameplay", "pdens", g.PedDensity) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

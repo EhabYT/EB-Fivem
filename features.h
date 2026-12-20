@@ -54,6 +54,14 @@
 //   incoming veh damage - vehicle defense multiplier, 100% = stock (row 266)
 //   hide HUD            - HIDE_HUD_AND_RADAR_THIS_FRAME re-asserted (row 266)
 //   big map             - SET_BIGMAP_ACTIVE, restored on disable (row 266)
+//   health regen        - regen rate and regen limit multipliers, 100% = stock (row 267)
+//   noise level         - noise multiplier, 100% = stock (row 267)
+//   traffic / ped density - SET_*_DENSITY_MULTIPLIER_THIS_FRAME re-asserted (row 267)
+//   set waypoint here   - one-shot SET_NEW_WAYPOINT at the player position (row 267)
+//   bring closest vehicle - one-shot: nearest vehicle moved in front of you (row 267)
+//   upright vehicle     - one-shot SET_VEHICLE_ON_GROUND_PROPERLY (row 267)
+//   reset ped           - one-shot CLEAR_PED_TASKS_IMMEDIATELY (row 267)
+//   extinguish          - one-shot STOP_ENTITY_FIRE (row 267)
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -89,6 +97,11 @@ namespace Features
 	ActionResult ChangeModel(int modelIndex);       // row 266 - queues the request
 	ActionResult EnterClosestVehicle();             // row 266
 	ActionResult DeleteVehicle();                   // row 266
+	ActionResult SetWaypointHere();                 // row 267
+	ActionResult BringClosestVehicle();             // row 267
+	ActionResult UprightVehicle();                  // row 267
+	ActionResult ResetPed();                        // row 267
+	ActionResult Extinguish();                      // row 267
 
 	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
 	// are the weather types the game documents.  Label for the UI, native

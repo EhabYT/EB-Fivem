@@ -1316,13 +1316,19 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Zero gravity", True)
     ry = gslider(rx0, rx1, ry, "Run speed", "150%", (150 - 100) / 200.0)
     ry = gslider(rx0, rx1, ry, "Fast swim", "200%", (200 - 100) / 200.0)
+    ry = gslider(rx0, rx1, ry, "Health regen", "150%", 150 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Health regen limit", "80%", 80 / 100.0)
+    ry = gslider(rx0, rx1, ry, "Noise level", "25%", 25 / 200.0)
     ry = gtoggle(rx0, ry, "Infinite stamina", True)
     ry = gtoggle(rx0, ry, "Auto revive", False)
     ry = gcombo(rx0, rx1, ry, "Model", "Freemode Male")
     ry = gaction(rx0, rx1, ry, "Change model", "Apply")
     ry = gaction(rx0, rx1, ry, "Restore health", "Heal")
     ry = gaction(rx0, rx1, ry, "Restore armor", "Fill")
+    ry = gaction(rx0, rx1, ry, "Extinguish", "Out")
+    ry = gaction(rx0, rx1, ry, "Reset ped", "Reset")
     ry = gaction(rx0, rx1, ry, "Teleport forward", "Go")
+    ry = gaction(rx0, rx1, ry, "Set waypoint here", "Mark")
     ry = gaction(rx0, rx1, ry, "Teleport to waypoint", "Teleport")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Vehicle & Movement")
@@ -1339,7 +1345,9 @@ elif TAB == "gameplay":
     ry = gaction(rx0, rx1, ry, "Repair vehicle", "Repair")
     ry = gaction(rx0, rx1, ry, "Clean vehicle", "Clean")
     ry = gaction(rx0, rx1, ry, "Enter closest vehicle", "Enter")
+    ry = gaction(rx0, rx1, ry, "Bring closest vehicle", "Bring")
     ry = gaction(rx0, rx1, ry, "Delete vehicle", "Delete")
+    ry = gaction(rx0, rx1, ry, "Upright vehicle", "Upright")
     ry = gcombo(rx0, rx1, ry, "Spawn model", "Zentorno")
     ry = gaction(rx0, rx1, ry, "Spawn vehicle", "Spawn")
     ry += ITEM_SPACING_Y
@@ -1347,6 +1355,8 @@ elif TAB == "gameplay":
     ry = gsep(rx0, rx1, ry)
     ry = gslider(rx0, rx1, ry, "Time of day", "14 h", 14 / 23.0)
     ry = gtoggle(rx0, ry, "Freeze time", True)
+    ry = gslider(rx0, rx1, ry, "Traffic density", "150%", 150 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Ped density", "50%", 50 / 200.0)
     ry = gcombo(rx0, rx1, ry, "Weather", "Rain")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Overlay")
@@ -1386,16 +1396,19 @@ elif TAB == "gameplay":
               "Incoming vehicle damage",
               "Player", "Never wanted", "Wanted level", "Police ignore",
               "Everyone ignore", "Invisibility", "No ragdoll", "Never drown",
-              "Zero gravity", "Run speed", "Fast swim", "Infinite stamina",
+              "Zero gravity", "Run speed", "Fast swim", "Health regen",
+              "Health regen limit", "Noise level", "Infinite stamina",
               "Auto revive", "Model", "Change model",
-              "Restore health", "Restore armor", "Teleport forward",
-              "Teleport to waypoint",
+              "Restore health", "Restore armor", "Extinguish", "Reset ped",
+              "Teleport forward", "Set waypoint here", "Teleport to waypoint",
               "Speed boost key", "Boost speed", "Engine power", "Super jump",
               "Seatbelt", "Bulletproof tires", "Invisible vehicle", "Drift mode",
               "No vehicle explosion", "Repair vehicle", "Clean vehicle",
-              "Enter closest vehicle", "Delete vehicle", "Spawn model",
+              "Enter closest vehicle", "Bring closest vehicle",
+              "Delete vehicle", "Upright vehicle", "Spawn model",
               "Spawn vehicle",
-              "World", "Time of day", "Freeze time", "Weather",
+              "World", "Time of day", "Freeze time", "Traffic density",
+              "Ped density", "Weather",
               "Crosshair", "Crosshair style",
               "Crosshair size", "Aim FOV circle", "Night vision",
               "Thermal vision", "Hide HUD", "Big map"):
