@@ -126,11 +126,10 @@ field:
 | [`esp.h`](esp.h) · [`esp.cpp`](esp.cpp) | ESP data and drawing — walks the player index space each frame for live peds, caches head/foot projections and the 19 named bone positions (dedicated bone-coordinate natives are undocumented, so the skeleton is name-based), draws boxes, skeletons, names, health bars, distances, vehicle tags and the crosshair / FOV overlay on the background draw list |
 | [`aimbot.h`](aimbot.h) · [`aimbot.cpp`](aimbot.cpp) | The aimbot — sticky nearest-in-FOV target from the ESP cache, two selectable steering modes: a per-activation camera servo (a 2° probe measures screen-fraction per degree, then a proportional step toward the bone, smoothed and clamped) or smoothed `SendInput` mouse movement (the scripting API has no documented camera-write or control natives, so both modes use paths natives actually expose) |
 | [`features.h`](features.h) · [`features.cpp`](features.cpp) | Triggerbot (free-aim entity probe + scripted click), godmode and vehicle invincibility (per-frame re-assert), weapon damage multipliers (weapon, melee, incoming, vehicle), infinite ammo and clip, explosive ammo and melee, fire ammo, never wanted, wanted level, police and everyone ignore, invisibility, no ragdoll, never drown, zero gravity, run speed and fast swim multipliers, infinite stamina, auto revive, model change, teleport to waypoint and forward, heal and armor fill, vehicle spawn, enter closest, delete, repair, clean and no explosion, bulletproof tyres, invisible vehicle, drift mode, fly key, time of day and freeze, slow motion, weather override and reroll, traffic, ped and parked density, health regen rate and limit, noise and sneaking noise, waypoint here, bring closest vehicle, upright vehicle, reset ped, extinguish, max upgrades, explode closest vehicle, license plate, night and thermal vision, hide HUD and radar, big map, speed boost, engine power, super jump and seatbelt — each effect restores the stock game value the moment its switch goes off |
-| [`demo.h`](demo.h) · [`demo.cpp`](demo.cpp) | Annotated ImGui widget cheat-sheet (not wired to a tab) |
 | [`default.h`](default.h) · [`default.cpp`](default.cpp) | Landing tab - diagnostics card (sparkline, uptime, action count) and the session activity log with Copy/Clear |
 | [`TextEditor.cpp`](TextEditor.cpp) · [`TextEditor.h`](TextEditor.h) | Vendored ImGui code editor widget |
-| [`imgui/`](imgui) | Dear ImGui **1.93.0** + `imgui_impl_dx11` / `imgui_impl_win32` (vendored, unmodified). `imgui_demo.cpp` is on disk but not built — see [BUILD.md](BUILD.md) |
-| [`kiero/`](kiero) | Kiero 1.2.6 (D3D11 enabled) + bundled MinHook 1.3.3 sources (vendored, unmodified, frozen by decision - see Notes) |
+| [`imgui/`](imgui) | Dear ImGui **1.93.0** + `imgui_impl_dx11` / `imgui_impl_win32` (vendored, unmodified). `imgui_demo.cpp` is not part of the set — never built (BUILD B14), deleted from the tree in row 269 |
+| [`kiero/`](kiero) | Kiero 1.2.6 (D3D11 enabled) + bundled MinHook 1.3.3 sources (vendored; `dll_resources/` DLL packaging removed in row 269, otherwise unmodified; frozen by decision - see Notes) |
 | [`ci/`](ci) | The GitHub Actions build workflow, staged as [`ci/build.yml`](ci/build.yml) + [`ci/enable.bat`](ci/enable.bat) — written and validated, **not yet enabled**. See [`ci/README.md`](ci/README.md) |
 | [`font_awesome.h`](font_awesome.h) · [`font_awesome.cpp`](font_awesome.cpp) | Font Awesome icon macros + compressed TTF blob |
 | [`stb_image.h`](stb_image.h) | PNG decoding for the menu logo (vendored **v2.30**) |
@@ -228,7 +227,7 @@ process exit.
 ### Include graph
 
 Rectangles are translation units, rounded boxes are headers, each subgraph is one `.cpp` plus the
-header it owns. **Generated from the actual `#include` lines** — 45 nodes, 110 edges (regenerate with `python docs/gen_include_graph.py`).
+header it owns. **Generated from the actual `#include` lines** — 43 nodes, 109 edges (regenerate with `python docs/gen_include_graph.py`).
 
 ```mermaid
 flowchart LR
@@ -252,182 +251,177 @@ flowchart LR
         n8["default.cpp"]
         n9(["default.h"])
     end
-    subgraph sg_demo["demo"]
-        n10["demo.cpp"]
-        n11(["demo.h"])
-    end
     subgraph sg_esp["esp"]
-        n12["esp.cpp"]
-        n13(["esp.h"])
+        n10["esp.cpp"]
+        n11(["esp.h"])
     end
     subgraph sg_exec["exec"]
-        n14["exec.cpp"]
-        n15(["exec.h"])
+        n12["exec.cpp"]
+        n13(["exec.h"])
     end
     subgraph sg_features["features"]
-        n16["features.cpp"]
-        n17(["features.h"])
+        n14["features.cpp"]
+        n15(["features.h"])
     end
     subgraph sg_font_awesome["font_awesome"]
-        n18["font_awesome.cpp"]
-        n19(["font_awesome.h"])
+        n16["font_awesome.cpp"]
+        n17(["font_awesome.h"])
     end
     subgraph sg_game_bridge["game_bridge"]
-        n20["game_bridge.cpp"]
-        n21(["game_bridge.h"])
+        n18["game_bridge.cpp"]
+        n19(["game_bridge.h"])
     end
     subgraph sg_gameplay["gameplay"]
-        n22["gameplay.cpp"]
-        n23(["gameplay.h"])
+        n20["gameplay.cpp"]
+        n21(["gameplay.h"])
     end
     subgraph sg_luamenus["luamenus"]
-        n24["luamenus.cpp"]
-        n25(["luamenus.h"])
+        n22["luamenus.cpp"]
+        n23(["luamenus.h"])
     end
     subgraph sg_main["main"]
-        n26["main.cpp"]
+        n24["main.cpp"]
     end
     subgraph sg_menu["menu"]
-        n27["menu.cpp"]
-        n28(["menu.h"])
+        n25["menu.cpp"]
+        n26(["menu.h"])
     end
     subgraph sg_perf["perf"]
-        n29["perf.cpp"]
-        n30(["perf.h"])
+        n27["perf.cpp"]
+        n28(["perf.h"])
     end
     subgraph sg_resources["resources"]
-        n31["resources.cpp"]
-        n32(["resources.h"])
+        n29["resources.cpp"]
+        n30(["resources.h"])
     end
     subgraph sg_settings["settings"]
-        n33["settings.cpp"]
-        n34(["settings.h"])
+        n31["settings.cpp"]
+        n32(["settings.h"])
     end
     subgraph sg_tabs["tabs"]
-        n35["tabs.cpp"]
-        n36(["tabs.h"])
+        n33["tabs.cpp"]
+        n34(["tabs.h"])
     end
     subgraph sg_toasts["toasts"]
-        n37["toasts.cpp"]
-        n38(["toasts.h"])
+        n35["toasts.cpp"]
+        n36(["toasts.h"])
     end
-    n39(["assets.h"])
-    n40(["clipboard.h"])
-    n41(["gui.h"])
-    n42(["includes.h"])
-    n43(["menu_style.h"])
-    n44(["stb_image.h"])
+    n37(["assets.h"])
+    n38(["clipboard.h"])
+    n39(["gui.h"])
+    n40(["includes.h"])
+    n41(["menu_style.h"])
+    n42(["stb_image.h"])
 
     n0 --> n1
     n2 --> n3
     n4 --> n5
-    n4 --> n13
-    n4 --> n21
-    n4 --> n28
-    n4 --> n34
+    n4 --> n11
+    n4 --> n19
+    n4 --> n26
+    n4 --> n32
     n6 --> n3
     n6 --> n7
-    n6 --> n15
-    n6 --> n34
+    n6 --> n13
+    n6 --> n32
+    n6 --> n36
+    n6 --> n37
     n6 --> n38
-    n6 --> n39
-    n6 --> n40
-    n6 --> n43
-    n7 --> n19
-    n7 --> n41
+    n6 --> n41
+    n7 --> n17
+    n7 --> n39
     n8 --> n3
     n8 --> n9
-    n8 --> n30
+    n8 --> n28
+    n8 --> n36
     n8 --> n38
-    n8 --> n40
-    n8 --> n41
+    n8 --> n39
     n10 --> n11
+    n10 --> n26
+    n10 --> n32
+    n11 --> n19
+    n12 --> n3
     n12 --> n13
-    n12 --> n28
-    n12 --> n34
-    n13 --> n21
-    n14 --> n3
+    n12 --> n30
+    n12 --> n36
+    n12 --> n39
+    n13 --> n1
+    n13 --> n17
     n14 --> n15
+    n14 --> n19
+    n14 --> n26
     n14 --> n32
-    n14 --> n38
-    n14 --> n41
-    n15 --> n1
-    n15 --> n19
-    n16 --> n17
-    n16 --> n21
-    n16 --> n28
-    n16 --> n34
+    n18 --> n19
+    n20 --> n3
+    n20 --> n5
+    n20 --> n11
+    n20 --> n15
+    n20 --> n19
     n20 --> n21
+    n20 --> n26
+    n20 --> n32
+    n20 --> n36
+    n20 --> n39
+    n20 --> n41
     n22 --> n3
-    n22 --> n5
-    n22 --> n13
     n22 --> n17
-    n22 --> n21
     n22 --> n23
-    n22 --> n28
-    n22 --> n34
-    n22 --> n38
-    n22 --> n41
-    n22 --> n43
-    n24 --> n3
-    n24 --> n19
-    n24 --> n25
-    n24 --> n34
-    n24 --> n38
+    n22 --> n32
+    n22 --> n36
+    n22 --> n39
+    n24 --> n7
+    n24 --> n13
+    n24 --> n17
+    n24 --> n21
+    n24 --> n26
+    n24 --> n30
+    n24 --> n32
+    n24 --> n37
+    n24 --> n39
+    n24 --> n40
     n24 --> n41
-    n26 --> n7
-    n26 --> n15
-    n26 --> n19
-    n26 --> n23
-    n26 --> n28
+    n24 --> n42
+    n25 --> n3
+    n25 --> n17
+    n25 --> n26
+    n25 --> n28
+    n25 --> n32
+    n25 --> n34
+    n25 --> n36
+    n25 --> n39
     n26 --> n32
-    n26 --> n34
-    n26 --> n39
-    n26 --> n41
-    n26 --> n42
-    n26 --> n43
-    n26 --> n44
-    n27 --> n3
-    n27 --> n19
     n27 --> n28
-    n27 --> n30
-    n27 --> n34
-    n27 --> n36
-    n27 --> n38
-    n27 --> n41
-    n28 --> n34
+    n29 --> n3
     n29 --> n30
+    n29 --> n32
+    n29 --> n36
+    n29 --> n37
+    n29 --> n38
+    n29 --> n41
+    n30 --> n1
+    n30 --> n13
+    n30 --> n17
+    n30 --> n39
     n31 --> n3
+    n31 --> n7
     n31 --> n32
-    n31 --> n34
-    n31 --> n38
-    n31 --> n39
-    n31 --> n40
-    n31 --> n43
-    n32 --> n1
-    n32 --> n15
-    n32 --> n19
-    n32 --> n41
-    n33 --> n3
+    n31 --> n36
+    n31 --> n37
     n33 --> n7
+    n33 --> n9
+    n33 --> n13
+    n33 --> n21
+    n33 --> n23
+    n33 --> n26
+    n33 --> n30
     n33 --> n34
-    n33 --> n38
-    n33 --> n39
-    n35 --> n7
-    n35 --> n9
-    n35 --> n15
-    n35 --> n23
-    n35 --> n25
-    n35 --> n28
     n35 --> n32
     n35 --> n36
-    n37 --> n34
-    n37 --> n38
-    n40 --> n41
-    n41 --> n19
-    n41 --> n34
-    n41 --> n43
-    n43 --> n34
+    n38 --> n39
+    n39 --> n17
+    n39 --> n32
+    n39 --> n41
+    n41 --> n32
 ```
 
 What the shape of that graph is meant to show:
@@ -533,9 +527,9 @@ Until then there is **no CI and no compile proof** — every check on this branc
 * The code uses **no deprecated ImGui API**: the menu shell was moved off the legacy
   `Columns()`/`NextColumn()`/`SetColumnOffset()` API onto `BeginTable`/`TableSetupColumn`. That
   makes `#define IMGUI_DISABLE_OBSOLETE_FUNCTIONS` in `imgui/imconfig.h` a clean compile, and the
-  recommended way to stay ahead of the next upgrade. (`demo.cpp`, the annotated cheat-sheet
-  wired to no tab, moved to `BeginTable` too — its comment records the legacy calls it replaced,
-  and no `Columns()`/`NextColumn()`/`SetColumnOffset()` call is left in any project file.)
+  recommended way to stay ahead of the next upgrade. (The annotated cheat-sheet `demo.cpp` moved
+  to `BeginTable` too before it was deleted in row 269 — no `Columns()`/`NextColumn()`/
+  `SetColumnOffset()` call is left in any project file.)
 * `style.CellPadding` is `(0,0)` in `menu_style.h`. That is not cosmetic: table cells are inset by
   `CellPadding` on every side, so the default `4,1` would leave the 225px sidebar with 217px of
   usable width. Keep it at zero, or subtract the padding from `Menu::SidebarWidth`.

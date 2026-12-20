@@ -194,7 +194,6 @@
     <ClCompile Include="toasts.cpp" />
     <ClCompile Include="perf.cpp" />
     <ClCompile Include="default.cpp" />
-    <ClCompile Include="demo.cpp" />
     <ClCompile Include="luamenus.cpp" />
     <ClCompile Include="menu.cpp" />
     <ClCompile Include="tabs.cpp" />
@@ -232,7 +231,6 @@
     <ClCompile Include="font_awesome.cpp">
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
-    <None Include="kiero\minhook\dll_resources\MinHook.def" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="assets.h" />
@@ -249,7 +247,6 @@
     <ClInclude Include="gameplay.h" />
     <ClInclude Include="toasts.h" />
     <ClInclude Include="perf.h" />
-    <ClInclude Include="demo.h" />
     <ClInclude Include="font_awesome.h" />
     <ClInclude Include="gui.h" />
     <ClInclude Include="luamenus.h" />
