@@ -17,6 +17,100 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## Project housekeeping: unused files deleted, full build-surface audit (row 269)
+
+- A complete review of all 104 tracked files - each one checked against the real build surface (the `.vcxproj` item lists are the authority), the include graph, the README/BUILD references and the tooling - followed by deleting what is unused and of no benefit: `imgui/imgui_demo.cpp` (606 KB; never built since B14 and called nowhere, so its "stays on disk as vendored upstream code" note is superseded and the vendored set is now exactly the built set), `demo.cpp`/`demo.h` (the annotated widget cheat-sheet compiled but never called - "not wired to a tab" by its own documentation - so it shipped as dead code inside the DLL; its BeginTable migration history stands), and `kiero/minhook/dll_resources/` `MinHook.def`/`.rc` (standalone-DLL packaging for a MinHook DLL this project never builds; the `.vcxproj` `<None>` item and the `.filters` entries go with them), while everything documented as useful keeps a written rationale: `ci/` (the validated, deliberately staged workflow plus its enable helper), `tools/dll_probe/probe.cpp` (the row-243 crash-isolation probe), `.vcxproj.user` (the F5 debug launch config), `build.bat`, `EBengin.png`, `stb_image.h` and the remaining vendored trees; the README layout table and stale `demo`/`imgui_demo`/MinHook mentions, the BUILD module table (new Build & tooling row for `build.bat`/solution/project/`ci/`/`tools/`, the two doc tools added to Docs & render, corrected vendored notes) and the mermaid include graph (regenerated via `docs/gen_include_graph.py` to 43 nodes / 109 edges) all match the new tree, and the verification is the first sweep of the true build surface - 26 C++ TUs plus the 5 MinHook C files, six translation units beyond the old 20-TU list (activity, default, tabs, perf, TextEditor, font_awesome) plus the C sources - green except the one known clang-vs-MSVC divergence in frozen vendored `kiero/kiero.cpp:280` (a FARPROC-to-`void*` assignment MSVC accepts; a casted copy compiles clean, proving it is the only such line), with `api_sweep` clean (43 root files), the hygiene census finding BOM/trailing-whitespace/no-EOF-newline outliers only in vendored or VS-generated files, the endings convention held (project sources CRLF, docs LF), and the gameplay preview re-rendered byte-identical, so every preview PNG stands untouched.
+
+## Proofs, entity physics and area control (row 271)
+
+- The eighth gameplay batch fills the last resilience and world-control gaps with 21 new rows and 14 dual-verified natives: seven per-damage-class proof checkboxes over `SET_ENTITY_PROOFS` 0xFAEE099C6F890BB8 (the natives document all eight booleans by name - bullet, fire, explosion, collision, melee, steam and water proof, with `dontResetOnCleanup` pinned to 1 the way the docs' own script sample uses it; the Water proof tooltip records the doc's own caveat that it is water damage, not drowning), "No critical hits" (`SET_PED_SUFFERS_CRITICAL_HITS` 0xEBD76F2359F190AC - documented as headshots hitting like torso shots), "Only player damage" (`SET_ENTITY_ONLY_DAMAGED_BY_PLAYER` 0x79F020FF9EDC0748), a "Transparency" slider over `SET_ENTITY_ALPHA` 0x44A0870B7E92D7C0 (0-255, tooltip notes the game's documented step granularity of 51, `skin=false` as the docs' examples use it), "No collision" (`SET_ENTITY_COLLISION` 0x1A9205C1B9EE827F with `keepPhysics` on so the ped does not fall through the world), "Freeze position" (`FREEZE_ENTITY_POSITION` 0x428CA6DBD1094446 - documented to lock player-driven movement while `SET_ENTITY_COORDS` teleports still work), "Keep weapons on death" (`SET_PED_DROPS_WEAPONS_WHEN_DEAD` 0x476AE72C1D19D1A8), a "Clean ped" one-shot (`CLEAR_PED_BLOOD_DAMAGE` 0x8FE22675A5A45817), a per-frame "Walk speed" multiplier (`SET_PED_MOVE_RATE_OVERRIDE` 0x085BF80FA50A39D1 - the docs say it needs looping, and its documented 0-10 range is noted), "Hide police blips" (`SET_POLICE_RADAR_BLIPS` 0x43286D561B72B8BF), "No random cops" (`SET_CREATE_RANDOM_COPS` 0x102E68B2024D536D) and a "Clear radius" slider driving three area one-shots (`CLEAR_AREA_OF_PEDS` 0xBE31FD6CE464AC59 and `CLEAR_AREA_OF_COPS` 0x04F8FC8FCF58F88D with the flags value the docs' own samples pass, `CLEAR_AREA_OF_VEHICLES` 0x01C7B9B38428AEB6 with the six documented trailing falses) - while three ideas are dropped with rationale: `SET_PED_NEVER_LEAVES_VEHICLE` does not exist in either native database (only `SET_PED_NEVER_LEAVES_GROUP`, which is a different feature), `SET_PED_STEALTH_MOVEMENT`'s parameters are documented as "usually 0" with no semantics, and `CLEAR_AREA_OF_OBJECTS`' flag values (scripts use 0/2/6/16/17) have no documented meanings - the honesty rule that dropped `SET_VEHICLE_LIGHTS`; all toggles restore the documented stock value on disable and on bridge loss, 17 new ini keys carry the batch with clamps, and the gameplay preview re-renders with label-fit asserts green.
+
+## Vehicle colours and styling: paint, neon, tints and locks (row 270)
+
+- "Fahrzeug-Kosmetik" was the one classic menu category this tab never had, so the seventh gameplay batch is a full vehicle styling set - 23 new rows in Vehicle & Movement, 16 dual-verified natives: the two paint-index combos backed by the game's complete 161-entry paint table (the DurtyFree `vehicleColors.json` the native docs themselves cite, index = paint index for `SET_VEHICLE_COLOURS` 0x4F1D4BE3A7F24601), custom primary/secondary RGB sliders (`SET_VEHICLE_CUSTOM_PRIMARY_COLOUR` 0x7141766F91D15BEA, `SET_VEHICLE_CUSTOM_SECONDARY_COLOUR` 0x36CED73BFED89754) with a "Clear custom colours" action (`CLEAR_VEHICLE_CUSTOM_PRIMARY_COLOUR` 0x55E1D2758F34E437, `CLEAR_VEHICLE_CUSTOM_SECONDARY_COLOUR` 0x5FFBDEEC3E8E2009), a tick-applied "Neon lights" toggle over the four documented side indices (`SET_VEHICLE_NEON_ENABLED` 0x2AA720E4287BF269, restore-off like bulletproof tyres) with neon colour RGB (`SET_VEHICLE_NEON_COLOUR` 0x8E0A582209A62695), tyre smoke RGB (`SET_VEHICLE_TYRE_SMOKE_COLOR` 0xB5BA80F839791C0F), xenon colour index 0-12 (`SET_VEHICLE_XENON_LIGHT_COLOR_INDEX` 0xE41033B25D003A07, tooltip notes the lights need the xenon upgrade), window tint and wheel type combos from the natives' own enums (`SET_VEHICLE_WINDOW_TINT` 0x57C51E6BAD752696 with WindowTints 0-6, `SET_VEHICLE_WHEEL_TYPE` 0x487EB21CC7295BA1 with the documented 0-12 list), plate style combo from `eVehiclePlateIndicies` (`SET_VEHICLE_NUMBER_PLATE_TEXT_INDEX` 0x9088EB5A43FFB0A1, tooltip notes styles 6+ need build b3095+), a per-vehicle livery slider bounded by `GET_VEHICLE_LIVERY_COUNT` 0x87B63E25A529D526 (`SET_VEHICLE_LIVERY` 0x60BF608F1B8CD1B6, clamped at apply), the documented `eVehicleLockState` 0-10 door-lock combo (`SET_VEHICLE_DOORS_LOCKED` 0xB664292EAECF7FA6, "None" keeps the game's own behaviour) and the dirt-level slider over the documented 0-15 range (`SET_VEHICLE_DIRT_LEVEL` 0x79D3B596FE44EE8B, wrapper already present since row 264) - while `SET_VEHICLE_ALARM` is deliberately absent: both native databases leave its `state` semantics undocumented (the honesty rule that dropped `SET_VEHICLE_LIGHTS`), and the interior/dashboard colour setters do not exist in the native DB at all; the styling rows live-preview on the car while dragging (new `StyleSlider`/`StyleCombo` helpers), persist via 22 new `settings.ini` keys with clamps, and refuse with the typed pattern ("you are on foot") instead of silently doing nothing.
+
+## A fly key, slow motion and vehicle upgrades (row 268)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - nine more options
+  and one fix.  The **fly key** (Vehicle & Movement) is the biggest input
+  feature since the boost key: hold the bound key to move where you look, on
+  foot or in a vehicle, with the speed (10-500 km/h) integrated over the real
+  frame time so the pace does not depend on the frame rate.  Slow motion
+  (World slider 0-100%, `SET_TIME_SCALE` re-asserted per frame, 1.0 restored),
+  sneaking noise (Player slider, 1.0 restored), parked vehicle density (the
+  third World density slider, self-expiring like its siblings) and hide radar
+  (Overlay toggle, `DISPLAY_RADAR` restored) join as stateful controls.  Four
+  one-shot buttons: random weather (`SET_RANDOM_WEATHER_TYPE`), explode closest
+  vehicle (`EXPLODE_VEHICLE`), license plate text (`SET_VEHICLE_NUMBER_PLATE_TEXT`
+  from a session-only input buffer) and max upgrades (highest index in every
+  mod slot 0-16 plus turbo and xenon lights, per the documented
+  `eVehicleModType` enum).  The fix: the teleport actions - and the new fly key
+  - now move the vehicle the player is seated in instead of leaving it behind
+  (`MovableEntity`).  All eleven new native hashes were verified against
+  alloc8or/gta5-nativedb-data AND citizenfx/natives - both lists agree.
+  Preferences persist under `[gameplay]` (`slomo`, `sneak`, `parkd`, `noradar`,
+  `flykey`, `flyspd`) and the gameplay preview grew the matching rows plus the
+  first text-input renderer.  Verified by the full 20-TU cross-compile for
+  `x86_64-windows-gnu`, the api sweep over 45 root files and the preview
+  generator's own layout asserts; none of it has run against a live client, and
+  the README says so.
+
+## Regeneration, noise, density and five one-shot helpers (row 267)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options.
+  Three multiplier sliders on the Player side: health regen rate (0-200% over
+  `SET_PLAYER_HEALTH_RECHARGE_MULTIPLIER`), health regen limit (0-100% over
+  `SET_PLAYER_HEALTH_RECHARGE_MAX_PERCENT` - the CFX docs call the same native
+  SetPlayerHealthRechargeLimit) and noise level (0-200% over
+  `SET_PLAYER_NOISE_MULTIPLIER`); all restore 1.0 on disable.  Two World
+  sliders drive traffic and ped density through the one-frame
+  `SET_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME` /
+  `SET_PED_DENSITY_MULTIPLIER_THIS_FRAME` natives (self-expiring, off = stop
+  re-asserting).  Five one-shot buttons round it out: set waypoint here
+  (`SET_NEW_WAYPOINT` at the player position), bring closest vehicle (nearest
+  vehicle within 30 m moved in front of you, on the ground), upright vehicle
+  (`SET_VEHICLE_ON_GROUND_PROPERLY`), reset ped
+  (`CLEAR_PED_TASKS_IMMEDIATELY`) and extinguish (`STOP_ENTITY_FIRE`).  A fire
+  rate slider was deliberately not shipped: `SET_PED_SHOOT_RATE`'s stock value
+  is not documented, so no honest restore value or percentage mapping exists.
+  All eight new native hashes were verified against
+  alloc8or/gta5-nativedb-data AND citizenfx/natives - both lists agree.
+  Preferences persist under `[gameplay]` (`hregen`, `hcap`, `noise`, `tdens`,
+  `pdens`) and the gameplay preview grew the matching rows.  Verified by the
+  full 20-TU cross-compile for `x86_64-windows-gnu`, the api sweep over 45 root
+  files and the preview generator's own layout asserts; none of it has run
+  against a live client, and the README says so.
+
+## Spawn vehicles, change models, and eight more options (row 266)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options,
+  including the first two that build things instead of modifying them.  **Spawn
+  vehicle** (Vehicle & Movement) streams a model in and creates it: the button
+  queues a `REQUEST_MODEL` and `Tick` completes the request across frames via
+  `HAS_MODEL_LOADED` -> `CREATE_VEHICLE` (networked, as the docs prescribe for
+  networked sessions) -> `SET_VEHICLE_ON_GROUND_PROPERLY` -> `SET_PED_INTO_VEHICLE`,
+  with a five-second deadline that fails cleanly into a toast.  **Change model**
+  (Player) runs the same async pipeline into `SET_PLAYER_MODEL` +
+  `SET_PED_DEFAULT_COMPONENT_VARIATION`.  Both pick from label/native-name
+  tables (twelve base-game vehicles, six player models); the model name is
+  hashed by the game itself (`GET_HASH_KEY`), so there is no model-hash constant
+  in the code to get wrong.  The rest: enter closest vehicle (one-shot
+  `GET_CLOSEST_VEHICLE` + `SET_PED_INTO_VEHICLE`), delete vehicle (one-shot
+  `DELETE_ENTITY`), no vehicle explosion
+  (`SET_VEHICLE_EXPLODES_ON_HIGH_EXPLOSION_DAMAGE` off, restored), zero gravity
+  (`SET_PED_GRAVITY` off, restored), vehicle damage and incoming vehicle damage
+  sliders (100-1000% / 0-200% over `SET_PLAYER_VEHICLE_DAMAGE_MODIFIER` /
+  `SET_PLAYER_VEHICLE_DEFENSE_MODIFIER`, 1.0 restored), hide HUD
+  (`HIDE_HUD_AND_RADAR_THIS_FRAME`, self-expiring) and big map
+  (`SET_BIGMAP_ACTIVE`, restored).  All eighteen new native hashes were verified
+  against alloc8or/gta5-nativedb-data AND citizenfx/natives - both lists agree.
+  Preferences persist under `[gameplay]` (`vdmg`, `ivdmg`, `noexpl`, `zerog`,
+  `hidehud`, `bigmap`, `spawnm`, `modelm`) and the gameplay preview grew the
+  matching rows.  Verified by the full 20-TU cross-compile for
+  `x86_64-windows-gnu`, the api sweep over 45 root files and the preview
+  generator's own layout asserts; none of it has run against a live client, and
+  the README says so.
+
 ## Twelve more gameplay options, third batch (row 265)
 - `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
   `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - twelve more options

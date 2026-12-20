@@ -81,6 +81,56 @@ namespace Settings
 		int FreezeTime      = 0;
 		int TimeOfDay       = 12;   // hour, 0..23
 		int Weather         = 0;    // 0 = auto, 1..11 = Features::WeatherLabel
+		// fourth batch (row 266)
+		int VehicleDamage        = 100;  // percent, 100..1000 (100 = stock)
+		int IncomingVehicleDamage = 100; // percent, 0..200 (100 = stock)
+		int NoVehicleExplosion   = 0;
+		int ZeroGravity          = 0;
+		int HideHud              = 0;
+		int BigMap               = 0;
+		int SpawnModel           = 0;    // 0..11 = Features::SpawnModelLabel
+		int ModelPick            = 0;    // 0..5  = Features::PlayerModelLabel
+		// fifth batch (row 267)
+		int HealthRegen   = 100;  // percent, 0..200 (100 = stock)
+		int HealthRegenCap = 100; // percent, 0..100 (100 = stock)
+		int NoiseLevel    = 100;  // percent, 0..200 (100 = stock)
+		int TrafficDensity = 100; // percent, 0..200 (100 = stock)
+		int PedDensity    = 100;  // percent, 0..200 (100 = stock)
+		// sixth batch (row 268)
+		int SlowMotion    = 100;  // percent, 0..100 (100 = stock)
+		int SneakNoise    = 100;  // percent, 0..200 (100 = stock)
+		int ParkedDensity = 100;  // percent, 0..200 (100 = stock)
+		int HideRadar     = 0;
+		int FlyKey        = 0;    // VK to hold; 0 = feature off
+		int FlySpeed      = 100;  // km/h
+		// seventh batch (row 270) - vehicle colours & styling
+		int PaintPrimary   = 0;    // 0..160 = Features::PaintLabel (paint index)
+		int PaintSecondary = 0;    // 0..160
+		int Cust1R = 255, Cust1G = 255, Cust1B = 255;  // custom primary RGB, 0..255
+		int Cust2R = 255, Cust2G = 255, Cust2B = 255;  // custom secondary RGB, 0..255
+		int NeonLights = 0;                              // all four sides, tick-applied
+		int NeonR = 255, NeonG = 255, NeonB = 255;       // neon RGB, 0..255
+		int SmokeR = 255, SmokeG = 255, SmokeB = 255;    // tyre smoke RGB, 0..255
+		int XenonColour = 0;   // 0..12 xenon paint index (needs xenon upgrades)
+		int WheelType   = 0;   // 0..12 = Features::WheelTypeLabel
+		int WindowTint  = 0;   // 0..6  = Features::WindowTintLabel
+		int PlateStyle  = 0;   // 0..12 = Features::PlateStyleLabel (6+ needs b3095+)
+		int Livery      = 0;   // 0..count-1 of the current vehicle
+		int DoorLock    = 0;   // 0 = leave alone, 1..10 = eVehicleLockState
+		int DirtLevel   = 0;   // 0..15 (0 = clean)
+		// eighth batch (row 271) - proofs, entity physics, area control
+		int ProofBullet = 0, ProofFire = 0, ProofExplosion = 0;
+		int ProofCollision = 0, ProofMelee = 0, ProofSteam = 0, ProofWater = 0;
+		int NoCrit           = 0;
+		int OnlyPlayerDamage = 0;
+		int Transparency     = 255;  // 0..255 (255 = opaque; the game steps by 51)
+		int NoCollision      = 0;
+		int FreezePos        = 0;
+		int WalkSpeed        = 100;  // percent, 10..1000 (100 = stock)
+		int KeepWeapons      = 0;
+		int HideCopBlips     = 0;
+		int NoRandomCops     = 0;
+		int ClearRadius      = 100;  // metres, 10..500 (clear-area actions)
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

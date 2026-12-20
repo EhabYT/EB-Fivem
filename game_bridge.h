@@ -168,4 +168,100 @@ namespace Game
 	void   SetClockTime(int hour, int minute, int second);
 	void   SetWeatherTypeNowPersist(const char* weatherType);
 	void   ClearWeatherTypePersist();
+
+	// Streaming / model loading (row 266).
+	uint64_t GetHashKey(const char* str);
+	void   RequestModel(uint64_t model);
+	bool   HasModelLoaded(uint64_t model);
+	void   SetModelAsNoLongerNeeded(uint64_t model);
+
+	// Vehicles, fourth batch (row 266).  CreateVehicle spawns a networked
+	// vehicle (isNetwork=TRUE, the documented choice for networked sessions).
+	int    CreateVehicle(uint64_t model, float x, float y, float z, float heading);
+	void   SetPedIntoVehicle(int ped, int vehicle, int seatIndex);
+	void   SetVehicleOnGroundProperly(int vehicle);
+	int    GetClosestVehicle(float x, float y, float z, float radius);
+	void   DeleteEntity(int entity);
+	void   SetVehicleExplodesOnHighExplosionDamage(int vehicle, bool toggle);
+	float  GetEntityHeading(int entity);
+
+	// Player / ped, fourth batch (row 266).
+	void   SetPlayerModel(int player, uint64_t model);
+	void   SetPedDefaultComponentVariation(int ped);
+	void   SetPedGravity(int ped, bool toggle);
+	void   SetPlayerVehicleDamageModifier(int player, float modifier);
+	void   SetPlayerVehicleDefenseModifier(int player, float modifier);
+
+	// HUD (row 266).
+	void   HideHudAndRadarThisFrame();
+	void   SetBigmapActive(bool toggleBigMap, bool showFullMap);
+
+	// Player / ped, fifth batch (row 267).
+	void   SetPlayerHealthRechargeMultiplier(int player, float regenRate);
+	void   SetPlayerHealthRechargeMaxPercent(int player, float limit);
+	void   SetPlayerNoiseMultiplier(int player, float multiplier);
+	void   ClearPedTasksImmediately(int ped);
+	void   StopEntityFire(int entity);
+
+	// World density, one-frame effects (row 267).
+	void   SetPedDensityMultiplierThisFrame(float multiplier);
+	void   SetVehicleDensityMultiplierThisFrame(float multiplier);
+
+	// HUD, fifth batch (row 267).
+	void   SetNewWaypoint(float x, float y);
+
+	// World / HUD, fifth batch (row 268).
+	void   SetTimeScale(float timeScale);
+	void   SetRandomWeatherType();
+	void   DisplayRadar(bool toggle);
+	void   SetParkedVehicleDensityMultiplierThisFrame(float multiplier);
+	void   SetPlayerSneakingNoiseMultiplier(int player, float multiplier);
+
+	// Vehicle, fifth batch (row 268).
+	void   ExplodeVehicle(int vehicle, bool isAudible, bool isInvisible);
+	void   SetVehicleNumberPlateText(int vehicle, const char* plateText);
+	void   SetVehicleModKit(int vehicle, int modKit);
+	void   SetVehicleMod(int vehicle, int modType, int modIndex, bool customTires);
+	int    GetNumVehicleMods(int vehicle, int modType);
+	void   ToggleVehicleMod(int vehicle, int modType, bool toggle);
+
+	// Vehicle colours & styling, seventh batch (row 270).  Paint indexes are
+	// the game's documented paint table (the DurtyFree dump the native docs
+	// cite); RGB setters take 0..255 components.
+	void   SetVehicleColours(int vehicle, int colorPrimary, int colorSecondary);
+	void   SetVehicleCustomPrimaryColour(int vehicle, int r, int g, int b);
+	void   SetVehicleCustomSecondaryColour(int vehicle, int r, int g, int b);
+	void   ClearVehicleCustomPrimaryColour(int vehicle);
+	void   ClearVehicleCustomSecondaryColour(int vehicle);
+	void   SetVehicleNeonEnabled(int vehicle, int index, bool toggle);
+	void   SetVehicleNeonColour(int vehicle, int r, int g, int b);
+	void   SetVehicleTyreSmokeColor(int vehicle, int r, int g, int b);
+	void   SetVehicleXenonLightColorIndex(int vehicle, int colorIndex);
+	void   SetVehicleWindowTint(int vehicle, int tint);
+	void   SetVehicleWheelType(int vehicle, int wheelType);
+	void   SetVehicleNumberPlateTextIndex(int vehicle, int plateIndex);
+	int    GetVehicleLiveryCount(int vehicle);
+	void   SetVehicleLivery(int vehicle, int livery);
+	void   SetVehicleDoorsLocked(int vehicle, int doorLockStatus);
+
+	// Proofs, entity physics and area control, eighth batch (row 271).
+	// SET_ENTITY_PROOFS' eight booleans are the documented names; the eighth
+	// (dontResetOnCleanup) is pinned to 1 the way the docs' own script sample
+	// uses it.  Water proof is water damage, not drowning (see Never drown).
+	void   SetEntityProofs(int entity, bool bulletProof, bool fireProof,
+		bool explosionProof, bool collisionProof, bool meleeProof,
+		bool steamProof, bool waterProof);
+	void   SetPedSuffersCriticalHits(int ped, bool toggle);
+	void   SetEntityAlpha(int entity, int alphaLevel, bool skin);
+	void   SetEntityCollision(int entity, bool toggle, bool keepPhysics);
+	void   FreezeEntityPosition(int entity, bool toggle);
+	void   SetPedMoveRateOverride(int ped, float value);
+	void   SetPoliceRadarBlips(bool toggle);
+	void   SetCreateRandomCops(bool toggle);
+	void   SetPedDropsWeaponsWhenDead(int ped, bool toggle);
+	void   SetEntityOnlyDamagedByPlayer(int entity, bool toggle);
+	void   ClearPedBloodDamage(int ped);
+	void   ClearAreaOfPeds(float x, float y, float z, float radius, int flags);
+	void   ClearAreaOfCops(float x, float y, float z, float radius, int flags);
+	void   ClearAreaOfVehicles(float x, float y, float z, float radius);
 }

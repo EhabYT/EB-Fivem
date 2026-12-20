@@ -154,6 +154,69 @@ namespace Settings
 			g.FreezeTime      = GetPrivateProfileIntA("gameplay", "frozen", g.FreezeTime, path.c_str());
 			g.TimeOfDay       = GetPrivateProfileIntA("gameplay", "hour", g.TimeOfDay, path.c_str());
 			g.Weather         = GetPrivateProfileIntA("gameplay", "weather", g.Weather, path.c_str());
+			// row 266 - fourth batch
+			g.VehicleDamage        = GetPrivateProfileIntA("gameplay", "vdmg", g.VehicleDamage, path.c_str());
+			g.IncomingVehicleDamage = GetPrivateProfileIntA("gameplay", "ivdmg", g.IncomingVehicleDamage, path.c_str());
+			g.NoVehicleExplosion   = GetPrivateProfileIntA("gameplay", "noexpl", g.NoVehicleExplosion, path.c_str());
+			g.ZeroGravity          = GetPrivateProfileIntA("gameplay", "zerog", g.ZeroGravity, path.c_str());
+			g.HideHud              = GetPrivateProfileIntA("gameplay", "hidehud", g.HideHud, path.c_str());
+			g.BigMap               = GetPrivateProfileIntA("gameplay", "bigmap", g.BigMap, path.c_str());
+			g.SpawnModel           = GetPrivateProfileIntA("gameplay", "spawnm", g.SpawnModel, path.c_str());
+			g.ModelPick            = GetPrivateProfileIntA("gameplay", "modelm", g.ModelPick, path.c_str());
+			// row 267 - fifth batch
+			g.HealthRegen    = GetPrivateProfileIntA("gameplay", "hregen", g.HealthRegen, path.c_str());
+			g.HealthRegenCap = GetPrivateProfileIntA("gameplay", "hcap", g.HealthRegenCap, path.c_str());
+			g.NoiseLevel     = GetPrivateProfileIntA("gameplay", "noise", g.NoiseLevel, path.c_str());
+			g.TrafficDensity = GetPrivateProfileIntA("gameplay", "tdens", g.TrafficDensity, path.c_str());
+			g.PedDensity     = GetPrivateProfileIntA("gameplay", "pdens", g.PedDensity, path.c_str());
+			// row 268 - sixth batch
+			g.SlowMotion     = GetPrivateProfileIntA("gameplay", "slomo", g.SlowMotion, path.c_str());
+			g.SneakNoise     = GetPrivateProfileIntA("gameplay", "sneak", g.SneakNoise, path.c_str());
+			g.ParkedDensity  = GetPrivateProfileIntA("gameplay", "parkd", g.ParkedDensity, path.c_str());
+			g.HideRadar      = GetPrivateProfileIntA("gameplay", "noradar", g.HideRadar, path.c_str());
+			g.FlyKey         = GetPrivateProfileIntA("gameplay", "flykey", g.FlyKey, path.c_str());
+			g.FlySpeed       = GetPrivateProfileIntA("gameplay", "flyspd", g.FlySpeed, path.c_str());
+			// seventh batch (row 270) - vehicle colours & styling
+			g.PaintPrimary   = GetPrivateProfileIntA("gameplay", "paint1", g.PaintPrimary, path.c_str());
+			g.PaintSecondary = GetPrivateProfileIntA("gameplay", "paint2", g.PaintSecondary, path.c_str());
+			g.Cust1R = GetPrivateProfileIntA("gameplay", "c1r", g.Cust1R, path.c_str());
+			g.Cust1G = GetPrivateProfileIntA("gameplay", "c1g", g.Cust1G, path.c_str());
+			g.Cust1B = GetPrivateProfileIntA("gameplay", "c1b", g.Cust1B, path.c_str());
+			g.Cust2R = GetPrivateProfileIntA("gameplay", "c2r", g.Cust2R, path.c_str());
+			g.Cust2G = GetPrivateProfileIntA("gameplay", "c2g", g.Cust2G, path.c_str());
+			g.Cust2B = GetPrivateProfileIntA("gameplay", "c2b", g.Cust2B, path.c_str());
+			g.NeonLights = GetPrivateProfileIntA("gameplay", "neon", g.NeonLights, path.c_str());
+			g.NeonR = GetPrivateProfileIntA("gameplay", "nnr", g.NeonR, path.c_str());
+			g.NeonG = GetPrivateProfileIntA("gameplay", "nng", g.NeonG, path.c_str());
+			g.NeonB = GetPrivateProfileIntA("gameplay", "nnb", g.NeonB, path.c_str());
+			g.SmokeR = GetPrivateProfileIntA("gameplay", "smr", g.SmokeR, path.c_str());
+			g.SmokeG = GetPrivateProfileIntA("gameplay", "smg", g.SmokeG, path.c_str());
+			g.SmokeB = GetPrivateProfileIntA("gameplay", "smb", g.SmokeB, path.c_str());
+			g.XenonColour = GetPrivateProfileIntA("gameplay", "xenon", g.XenonColour, path.c_str());
+			g.WheelType   = GetPrivateProfileIntA("gameplay", "wheel", g.WheelType, path.c_str());
+			g.WindowTint  = GetPrivateProfileIntA("gameplay", "tint", g.WindowTint, path.c_str());
+			g.PlateStyle  = GetPrivateProfileIntA("gameplay", "plate", g.PlateStyle, path.c_str());
+			g.Livery      = GetPrivateProfileIntA("gameplay", "liv", g.Livery, path.c_str());
+			g.DoorLock    = GetPrivateProfileIntA("gameplay", "lock", g.DoorLock, path.c_str());
+			g.DirtLevel   = GetPrivateProfileIntA("gameplay", "dirt", g.DirtLevel, path.c_str());
+			// eighth batch (row 271) - proofs, entity physics, area control
+			g.ProofBullet    = GetPrivateProfileIntA("gameplay", "prbul", g.ProofBullet, path.c_str());
+			g.ProofFire      = GetPrivateProfileIntA("gameplay", "prfir", g.ProofFire, path.c_str());
+			g.ProofExplosion = GetPrivateProfileIntA("gameplay", "prexp", g.ProofExplosion, path.c_str());
+			g.ProofCollision = GetPrivateProfileIntA("gameplay", "prcol", g.ProofCollision, path.c_str());
+			g.ProofMelee     = GetPrivateProfileIntA("gameplay", "prmel", g.ProofMelee, path.c_str());
+			g.ProofSteam     = GetPrivateProfileIntA("gameplay", "prstm", g.ProofSteam, path.c_str());
+			g.ProofWater     = GetPrivateProfileIntA("gameplay", "prwat", g.ProofWater, path.c_str());
+			g.NoCrit           = GetPrivateProfileIntA("gameplay", "ncrit", g.NoCrit, path.c_str());
+			g.OnlyPlayerDamage = GetPrivateProfileIntA("gameplay", "oplay", g.OnlyPlayerDamage, path.c_str());
+			g.Transparency     = GetPrivateProfileIntA("gameplay", "trans", g.Transparency, path.c_str());
+			g.NoCollision      = GetPrivateProfileIntA("gameplay", "nocoll", g.NoCollision, path.c_str());
+			g.FreezePos        = GetPrivateProfileIntA("gameplay", "frzpos", g.FreezePos, path.c_str());
+			g.WalkSpeed        = GetPrivateProfileIntA("gameplay", "wkspd", g.WalkSpeed, path.c_str());
+			g.KeepWeapons      = GetPrivateProfileIntA("gameplay", "keepw", g.KeepWeapons, path.c_str());
+			g.HideCopBlips     = GetPrivateProfileIntA("gameplay", "hblip", g.HideCopBlips, path.c_str());
+			g.NoRandomCops     = GetPrivateProfileIntA("gameplay", "ncop", g.NoRandomCops, path.c_str());
+			g.ClearRadius      = GetPrivateProfileIntA("gameplay", "crad", g.ClearRadius, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -219,6 +282,64 @@ namespace Settings
 			if (g.WantedLevel < 0 || g.WantedLevel > 5) g.WantedLevel = 0;
 			if (g.TimeOfDay < 0 || g.TimeOfDay > 23) g.TimeOfDay = 12;
 			if (g.Weather < 0 || g.Weather > 11) g.Weather = 0;
+			g.NoVehicleExplosion = g.NoVehicleExplosion ? 1 : 0;
+			g.ZeroGravity = g.ZeroGravity ? 1 : 0;
+			g.HideHud = g.HideHud ? 1 : 0;
+			g.BigMap = g.BigMap ? 1 : 0;
+			if (g.VehicleDamage < 100 || g.VehicleDamage > 1000) g.VehicleDamage = 100;
+			if (g.IncomingVehicleDamage < 0 || g.IncomingVehicleDamage > 200) g.IncomingVehicleDamage = 100;
+			if (g.SpawnModel < 0 || g.SpawnModel > 11) g.SpawnModel = 0;
+			if (g.ModelPick < 0 || g.ModelPick > 5) g.ModelPick = 0;
+			if (g.HealthRegen < 0 || g.HealthRegen > 200) g.HealthRegen = 100;
+			if (g.HealthRegenCap < 0 || g.HealthRegenCap > 100) g.HealthRegenCap = 100;
+			if (g.NoiseLevel < 0 || g.NoiseLevel > 200) g.NoiseLevel = 100;
+			if (g.TrafficDensity < 0 || g.TrafficDensity > 200) g.TrafficDensity = 100;
+			if (g.PedDensity < 0 || g.PedDensity > 200) g.PedDensity = 100;
+			if (g.SlowMotion < 0 || g.SlowMotion > 100) g.SlowMotion = 100;
+			if (g.SneakNoise < 0 || g.SneakNoise > 200) g.SneakNoise = 100;
+			if (g.ParkedDensity < 0 || g.ParkedDensity > 200) g.ParkedDensity = 100;
+			g.HideRadar = g.HideRadar ? 1 : 0;
+			if (g.FlyKey < 0 || g.FlyKey > 255) g.FlyKey = 0;
+			if (g.FlySpeed < 10 || g.FlySpeed > 500) g.FlySpeed = 100;
+			if (g.PaintPrimary < 0 || g.PaintPrimary > 160) g.PaintPrimary = 0;
+			if (g.PaintSecondary < 0 || g.PaintSecondary > 160) g.PaintSecondary = 0;
+			if (g.Cust1R < 0 || g.Cust1R > 255) g.Cust1R = 255;
+			if (g.Cust1G < 0 || g.Cust1G > 255) g.Cust1G = 255;
+			if (g.Cust1B < 0 || g.Cust1B > 255) g.Cust1B = 255;
+			if (g.Cust2R < 0 || g.Cust2R > 255) g.Cust2R = 255;
+			if (g.Cust2G < 0 || g.Cust2G > 255) g.Cust2G = 255;
+			if (g.Cust2B < 0 || g.Cust2B > 255) g.Cust2B = 255;
+			g.NeonLights = g.NeonLights ? 1 : 0;
+			if (g.NeonR < 0 || g.NeonR > 255) g.NeonR = 255;
+			if (g.NeonG < 0 || g.NeonG > 255) g.NeonG = 255;
+			if (g.NeonB < 0 || g.NeonB > 255) g.NeonB = 255;
+			if (g.SmokeR < 0 || g.SmokeR > 255) g.SmokeR = 255;
+			if (g.SmokeG < 0 || g.SmokeG > 255) g.SmokeG = 255;
+			if (g.SmokeB < 0 || g.SmokeB > 255) g.SmokeB = 255;
+			if (g.XenonColour < 0 || g.XenonColour > 12) g.XenonColour = 0;
+			if (g.WheelType < 0 || g.WheelType > 12) g.WheelType = 0;
+			if (g.WindowTint < 0 || g.WindowTint > 6) g.WindowTint = 0;
+			if (g.PlateStyle < 0 || g.PlateStyle > 12) g.PlateStyle = 0;
+			if (g.Livery < 0 || g.Livery > 99) g.Livery = 0;
+			if (g.DoorLock < 0 || g.DoorLock > 10) g.DoorLock = 0;
+			if (g.DirtLevel < 0 || g.DirtLevel > 15) g.DirtLevel = 0;
+			g.ProofBullet = g.ProofBullet ? 1 : 0;
+			g.ProofFire = g.ProofFire ? 1 : 0;
+			g.ProofExplosion = g.ProofExplosion ? 1 : 0;
+			g.ProofCollision = g.ProofCollision ? 1 : 0;
+			g.ProofMelee = g.ProofMelee ? 1 : 0;
+			g.ProofSteam = g.ProofSteam ? 1 : 0;
+			g.ProofWater = g.ProofWater ? 1 : 0;
+			g.NoCrit = g.NoCrit ? 1 : 0;
+			g.OnlyPlayerDamage = g.OnlyPlayerDamage ? 1 : 0;
+			if (g.Transparency < 0 || g.Transparency > 255) g.Transparency = 255;
+			g.NoCollision = g.NoCollision ? 1 : 0;
+			g.FreezePos = g.FreezePos ? 1 : 0;
+			if (g.WalkSpeed < 10 || g.WalkSpeed > 1000) g.WalkSpeed = 100;
+			g.KeepWeapons = g.KeepWeapons ? 1 : 0;
+			g.HideCopBlips = g.HideCopBlips ? 1 : 0;
+			g.NoRandomCops = g.NoRandomCops ? 1 : 0;
+			if (g.ClearRadius < 10 || g.ClearRadius > 500) g.ClearRadius = 100;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -364,6 +485,69 @@ namespace Settings
 			ok = WriteInt("gameplay", "frozen", g.FreezeTime) && ok;
 			ok = WriteInt("gameplay", "hour", g.TimeOfDay) && ok;
 			ok = WriteInt("gameplay", "weather", g.Weather) && ok;
+			// row 266 - fourth batch
+			ok = WriteInt("gameplay", "vdmg", g.VehicleDamage) && ok;
+			ok = WriteInt("gameplay", "ivdmg", g.IncomingVehicleDamage) && ok;
+			ok = WriteInt("gameplay", "noexpl", g.NoVehicleExplosion) && ok;
+			ok = WriteInt("gameplay", "zerog", g.ZeroGravity) && ok;
+			ok = WriteInt("gameplay", "hidehud", g.HideHud) && ok;
+			ok = WriteInt("gameplay", "bigmap", g.BigMap) && ok;
+			ok = WriteInt("gameplay", "spawnm", g.SpawnModel) && ok;
+			ok = WriteInt("gameplay", "modelm", g.ModelPick) && ok;
+			// row 267 - fifth batch
+			ok = WriteInt("gameplay", "hregen", g.HealthRegen) && ok;
+			ok = WriteInt("gameplay", "hcap", g.HealthRegenCap) && ok;
+			ok = WriteInt("gameplay", "noise", g.NoiseLevel) && ok;
+			ok = WriteInt("gameplay", "tdens", g.TrafficDensity) && ok;
+			ok = WriteInt("gameplay", "pdens", g.PedDensity) && ok;
+			// row 268 - sixth batch
+			ok = WriteInt("gameplay", "slomo", g.SlowMotion) && ok;
+			ok = WriteInt("gameplay", "sneak", g.SneakNoise) && ok;
+			ok = WriteInt("gameplay", "parkd", g.ParkedDensity) && ok;
+			ok = WriteInt("gameplay", "noradar", g.HideRadar) && ok;
+			ok = WriteInt("gameplay", "flykey", g.FlyKey) && ok;
+			ok = WriteInt("gameplay", "flyspd", g.FlySpeed) && ok;
+			// seventh batch (row 270) - vehicle colours & styling
+			ok = WriteInt("gameplay", "paint1", g.PaintPrimary) && ok;
+			ok = WriteInt("gameplay", "paint2", g.PaintSecondary) && ok;
+			ok = WriteInt("gameplay", "c1r", g.Cust1R) && ok;
+			ok = WriteInt("gameplay", "c1g", g.Cust1G) && ok;
+			ok = WriteInt("gameplay", "c1b", g.Cust1B) && ok;
+			ok = WriteInt("gameplay", "c2r", g.Cust2R) && ok;
+			ok = WriteInt("gameplay", "c2g", g.Cust2G) && ok;
+			ok = WriteInt("gameplay", "c2b", g.Cust2B) && ok;
+			ok = WriteInt("gameplay", "neon", g.NeonLights) && ok;
+			ok = WriteInt("gameplay", "nnr", g.NeonR) && ok;
+			ok = WriteInt("gameplay", "nng", g.NeonG) && ok;
+			ok = WriteInt("gameplay", "nnb", g.NeonB) && ok;
+			ok = WriteInt("gameplay", "smr", g.SmokeR) && ok;
+			ok = WriteInt("gameplay", "smg", g.SmokeG) && ok;
+			ok = WriteInt("gameplay", "smb", g.SmokeB) && ok;
+			ok = WriteInt("gameplay", "xenon", g.XenonColour) && ok;
+			ok = WriteInt("gameplay", "wheel", g.WheelType) && ok;
+			ok = WriteInt("gameplay", "tint", g.WindowTint) && ok;
+			ok = WriteInt("gameplay", "plate", g.PlateStyle) && ok;
+			ok = WriteInt("gameplay", "liv", g.Livery) && ok;
+			ok = WriteInt("gameplay", "lock", g.DoorLock) && ok;
+			ok = WriteInt("gameplay", "dirt", g.DirtLevel) && ok;
+			// eighth batch (row 271) - proofs, entity physics, area control
+			ok = WriteInt("gameplay", "prbul", g.ProofBullet) && ok;
+			ok = WriteInt("gameplay", "prfir", g.ProofFire) && ok;
+			ok = WriteInt("gameplay", "prexp", g.ProofExplosion) && ok;
+			ok = WriteInt("gameplay", "prcol", g.ProofCollision) && ok;
+			ok = WriteInt("gameplay", "prmel", g.ProofMelee) && ok;
+			ok = WriteInt("gameplay", "prstm", g.ProofSteam) && ok;
+			ok = WriteInt("gameplay", "prwat", g.ProofWater) && ok;
+			ok = WriteInt("gameplay", "ncrit", g.NoCrit) && ok;
+			ok = WriteInt("gameplay", "oplay", g.OnlyPlayerDamage) && ok;
+			ok = WriteInt("gameplay", "trans", g.Transparency) && ok;
+			ok = WriteInt("gameplay", "nocoll", g.NoCollision) && ok;
+			ok = WriteInt("gameplay", "frzpos", g.FreezePos) && ok;
+			ok = WriteInt("gameplay", "wkspd", g.WalkSpeed) && ok;
+			ok = WriteInt("gameplay", "keepw", g.KeepWeapons) && ok;
+			ok = WriteInt("gameplay", "hblip", g.HideCopBlips) && ok;
+			ok = WriteInt("gameplay", "ncop", g.NoRandomCops) && ok;
+			ok = WriteInt("gameplay", "crad", g.ClearRadius) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

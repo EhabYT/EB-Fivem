@@ -72,9 +72,6 @@
     <ClCompile Include="default.cpp">
       <Filter>Source Files\menu\tabs</Filter>
     </ClCompile>
-    <ClCompile Include="demo.cpp">
-      <Filter>Source Files\menu\tabs</Filter>
-    </ClCompile>
     <ClCompile Include="luamenus.cpp">
       <Filter>Source Files\menu\tabs</Filter>
     </ClCompile>
@@ -212,9 +209,6 @@
     <ClInclude Include="menu.h">
       <Filter>Source Files\menu</Filter>
     </ClInclude>
-    <ClInclude Include="demo.h">
-      <Filter>Source Files</Filter>
-    </ClInclude>
     <ClInclude Include="TextEditor.h">
       <Filter>Source Files\menu\editor</Filter>
     </ClInclude>
@@ -256,9 +250,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <None Include="kiero\minhook\dll_resources\MinHook.def">
-      <Filter>kiero</Filter>
-    </None>
     <ClCompile Include="font_awesome.cpp">
       <Filter>Source Files\menu\extras</Filter>
     </ClCompile>

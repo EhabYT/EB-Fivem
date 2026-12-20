@@ -1231,6 +1231,14 @@ elif TAB == "gameplay":
         """ActionRow (row 263): same layout as KeyBindRow, one-shot button."""
         return gkeyrow(x0, x1, sy, label, text)
 
+    def ginput(x0, x1, sy, label, text):
+        """InputRow (row 268): text label left, input frame with the buffer."""
+        T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
+        fx = x0 + TW(label) + ITEM_SPACING_X
+        _frame(fx, x1, sy, FH)
+        T(fx + FRAME_PAD_X, sy + (FH - FONT_SIZE) / 2, text, C_TEXT)
+        return sy + FH + ITEM_SPACING_Y
+
     def gcolor(x0, x1, sy, label, rgb):
         """ColorRow: text label left, ColorEdit3 chip at the row end."""
         T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
@@ -1301,6 +1309,8 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Explosive melee", False)
     ry = gslider(rx0, rx1, ry, "Melee damage", "300%", (300 - 100) / 900.0)
     ry = gslider(rx0, rx1, ry, "Incoming damage", "50%", 50 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Vehicle damage", "250%", (250 - 100) / 900.0)
+    ry = gslider(rx0, rx1, ry, "Incoming vehicle damage", "80%", 80 / 200.0)
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Player")
     ry = gsep(rx0, rx1, ry)
@@ -1311,33 +1321,105 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Invisibility", False)
     ry = gtoggle(rx0, ry, "No ragdoll", False)
     ry = gtoggle(rx0, ry, "Never drown", False)
+    ry = gtoggle(rx0, ry, "Bullet proof", True)
+    ry = gtoggle(rx0, ry, "Fire proof", True)
+    ry = gtoggle(rx0, ry, "Explosion proof", True)
+    ry = gtoggle(rx0, ry, "Collision proof", False)
+    ry = gtoggle(rx0, ry, "Melee proof", True)
+    ry = gtoggle(rx0, ry, "Steam proof", False)
+    ry = gtoggle(rx0, ry, "Water proof", True)
+    ry = gtoggle(rx0, ry, "No critical hits", True)
+    ry = gtoggle(rx0, ry, "Only player damage", False)
+    ry = gslider(rx0, rx1, ry, "Transparency", "80", 80 / 255.0)
+    ry = gtoggle(rx0, ry, "No collision", False)
+    ry = gtoggle(rx0, ry, "Freeze position", False)
+    ry = gtoggle(rx0, ry, "Keep weapons on death", True)
+    ry = gslider(rx0, rx1, ry, "Walk speed", "120%", (120 - 10) / 990.0)
+    ry = gaction(rx0, rx1, ry, "Clean ped", "Clean")
+    ry = gtoggle(rx0, ry, "Zero gravity", True)
     ry = gslider(rx0, rx1, ry, "Run speed", "150%", (150 - 100) / 200.0)
     ry = gslider(rx0, rx1, ry, "Fast swim", "200%", (200 - 100) / 200.0)
+    ry = gslider(rx0, rx1, ry, "Health regen", "150%", 150 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Health regen limit", "80%", 80 / 100.0)
+    ry = gslider(rx0, rx1, ry, "Noise level", "25%", 25 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Sneaking noise", "35%", 35 / 200.0)
     ry = gtoggle(rx0, ry, "Infinite stamina", True)
     ry = gtoggle(rx0, ry, "Auto revive", False)
+    ry = gcombo(rx0, rx1, ry, "Model", "Freemode Male")
+    ry = gaction(rx0, rx1, ry, "Change model", "Apply")
     ry = gaction(rx0, rx1, ry, "Restore health", "Heal")
     ry = gaction(rx0, rx1, ry, "Restore armor", "Fill")
+    ry = gaction(rx0, rx1, ry, "Extinguish", "Out")
+    ry = gaction(rx0, rx1, ry, "Reset ped", "Reset")
     ry = gaction(rx0, rx1, ry, "Teleport forward", "Go")
+    ry = gaction(rx0, rx1, ry, "Set waypoint here", "Mark")
     ry = gaction(rx0, rx1, ry, "Teleport to waypoint", "Teleport")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Vehicle & Movement")
     ry = gsep(rx0, rx1, ry)
     ry = gkeyrow(rx0, rx1, ry, "Speed boost key", "Off")
     ry = gslider(rx0, rx1, ry, "Boost speed", "120 km/h", (120 - 20) / 380.0)
+    ry = gkeyrow(rx0, rx1, ry, "Fly key", "F")
+    ry = gslider(rx0, rx1, ry, "Fly speed", "150 km/h", (150 - 10) / 490.0)
     ry = gslider(rx0, rx1, ry, "Engine power", "0%", 0.0)
     ry = gtoggle(rx0, ry, "Super jump", False)
     ry = gtoggle(rx0, ry, "Seatbelt", False)
     ry = gtoggle(rx0, ry, "Bulletproof tires", True)
     ry = gtoggle(rx0, ry, "Invisible vehicle", False)
     ry = gtoggle(rx0, ry, "Drift mode", True)
+    ry = gtoggle(rx0, ry, "No vehicle explosion", True)
     ry = gaction(rx0, rx1, ry, "Repair vehicle", "Repair")
     ry = gaction(rx0, rx1, ry, "Clean vehicle", "Clean")
+    ry = gaction(rx0, rx1, ry, "Enter closest vehicle", "Enter")
+    ry = gaction(rx0, rx1, ry, "Bring closest vehicle", "Bring")
+    ry = gaction(rx0, rx1, ry, "Delete vehicle", "Delete")
+    ry = gaction(rx0, rx1, ry, "Upright vehicle", "Upright")
+    ry = gaction(rx0, rx1, ry, "Max upgrades", "Upgrade")
+    ry = gaction(rx0, rx1, ry, "Explode closest vehicle", "Explode")
+    ry = ginput(rx0, rx1, ry, "Plate text", "EBENGIN")
+    ry = gaction(rx0, rx1, ry, "Set plate", "Apply")
+    ry = gcombo(rx0, rx1, ry, "Primary paint", "Metallic Silver")
+    ry = gcombo(rx0, rx1, ry, "Secondary paint", "Matte Black")
+    ry = gslider(rx0, rx1, ry, "Custom primary red", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Custom primary green", "0", 0.0)
+    ry = gslider(rx0, rx1, ry, "Custom primary blue", "128", 128 / 255.0)
+    ry = gslider(rx0, rx1, ry, "Custom secondary red", "30", 30 / 255.0)
+    ry = gslider(rx0, rx1, ry, "Custom secondary green", "30", 30 / 255.0)
+    ry = gslider(rx0, rx1, ry, "Custom secondary blue", "30", 30 / 255.0)
+    ry = gaction(rx0, rx1, ry, "Clear custom colours", "Clear")
+    ry = gtoggle(rx0, ry, "Neon lights", True)
+    ry = gslider(rx0, rx1, ry, "Neon colour red", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Neon colour green", "0", 0.0)
+    ry = gslider(rx0, rx1, ry, "Neon colour blue", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Tyre smoke red", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Tyre smoke green", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Tyre smoke blue", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Xenon colour", "5", 5 / 12.0)
+    ry = gcombo(rx0, rx1, ry, "Window tint", "Dark Smoke")
+    ry = gcombo(rx0, rx1, ry, "Wheel type", "High End")
+    ry = gcombo(rx0, rx1, ry, "Plate style", "San Andreas Blue")
+    ry = gslider(rx0, rx1, ry, "Livery", "2", 2 / 9.0)
+    ry = gcombo(rx0, rx1, ry, "Door lock", "Locked")
+    ry = gslider(rx0, rx1, ry, "Dirt level", "4", 4 / 15.0)
+    ry = gcombo(rx0, rx1, ry, "Spawn model", "Zentorno")
+    ry = gaction(rx0, rx1, ry, "Spawn vehicle", "Spawn")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "World")
     ry = gsep(rx0, rx1, ry)
     ry = gslider(rx0, rx1, ry, "Time of day", "14 h", 14 / 23.0)
     ry = gtoggle(rx0, ry, "Freeze time", True)
+    ry = gslider(rx0, rx1, ry, "Slow motion", "50%", 50 / 100.0)
+    ry = gslider(rx0, rx1, ry, "Traffic density", "150%", 150 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Ped density", "50%", 50 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Parked vehicle density", "120%", 120 / 200.0)
     ry = gcombo(rx0, rx1, ry, "Weather", "Rain")
+    ry = gaction(rx0, rx1, ry, "Random weather", "Roll")
+    ry = gtoggle(rx0, ry, "Hide police blips", True)
+    ry = gtoggle(rx0, ry, "No random cops", False)
+    ry = gslider(rx0, rx1, ry, "Clear radius", "100 m", (100 - 10) / 490.0)
+    ry = gaction(rx0, rx1, ry, "Clear peds in radius", "Clear")
+    ry = gaction(rx0, rx1, ry, "Clear cops in radius", "Clear")
+    ry = gaction(rx0, rx1, ry, "Clear vehicles in radius", "Clear")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Overlay")
     ry = gsep(rx0, rx1, ry)
@@ -1347,6 +1429,9 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Aim FOV circle", True)
     ry = gtoggle(rx0, ry, "Night vision", False)
     ry = gtoggle(rx0, ry, "Thermal vision", False)
+    ry = gtoggle(rx0, ry, "Hide HUD", False)
+    ry = gtoggle(rx0, ry, "Hide radar", True)
+    ry = gtoggle(rx0, ry, "Big map", True)
 
     # BeginChild clips its content at the pane edge; the rows run past it on
     # both columns, which is what the scrollbars below stand for.
@@ -1370,19 +1455,45 @@ elif TAB == "gameplay":
     for s in ("Triggerbot", "Triggerbot: visible only", "Triggerbot: shot delay",
               "Godmode", "Vehicle invincibility", "Weapon damage", "Infinite ammo",
               "Infinite clip", "Explosive ammo", "Fire ammo", "Explosive melee",
-              "Melee damage", "Incoming damage",
+              "Melee damage", "Incoming damage", "Vehicle damage",
+              "Incoming vehicle damage",
               "Player", "Never wanted", "Wanted level", "Police ignore",
               "Everyone ignore", "Invisibility", "No ragdoll", "Never drown",
-              "Run speed", "Fast swim", "Infinite stamina", "Auto revive",
-              "Restore health", "Restore armor", "Teleport forward",
-              "Teleport to waypoint",
-              "Speed boost key", "Boost speed", "Engine power", "Super jump",
+              "Bullet proof", "Fire proof", "Explosion proof", "Collision proof",
+              "Melee proof", "Steam proof", "Water proof", "No critical hits",
+              "Only player damage", "Transparency", "No collision",
+              "Freeze position", "Keep weapons on death", "Walk speed", "Clean ped",
+              "Zero gravity", "Run speed", "Fast swim", "Health regen",
+              "Health regen limit", "Noise level", "Sneaking noise",
+              "Infinite stamina",
+              "Auto revive", "Model", "Change model",
+              "Restore health", "Restore armor", "Extinguish", "Reset ped",
+              "Teleport forward", "Set waypoint here", "Teleport to waypoint",
+              "Speed boost key", "Boost speed", "Fly key", "Fly speed",
+              "Engine power", "Super jump",
               "Seatbelt", "Bulletproof tires", "Invisible vehicle", "Drift mode",
-              "Repair vehicle", "Clean vehicle",
-              "World", "Time of day", "Freeze time", "Weather",
+              "No vehicle explosion", "Repair vehicle", "Clean vehicle",
+              "Enter closest vehicle", "Bring closest vehicle",
+              "Delete vehicle", "Upright vehicle", "Max upgrades",
+              "Explode closest vehicle", "Plate text", "Set plate",
+              "Primary paint", "Secondary paint",
+              "Custom primary red", "Custom primary green", "Custom primary blue",
+              "Custom secondary red", "Custom secondary green", "Custom secondary blue",
+              "Clear custom colours", "Neon lights",
+              "Neon colour red", "Neon colour green", "Neon colour blue",
+              "Tyre smoke red", "Tyre smoke green", "Tyre smoke blue",
+              "Xenon colour", "Window tint", "Wheel type", "Plate style",
+              "Livery", "Door lock", "Dirt level",
+              "Spawn model", "Spawn vehicle",
+              "World", "Time of day", "Freeze time", "Slow motion",
+              "Traffic density", "Ped density", "Parked vehicle density",
+              "Weather", "Random weather",
+              "Hide police blips", "No random cops", "Clear radius",
+              "Clear peds in radius", "Clear cops in radius",
+              "Clear vehicles in radius",
               "Crosshair", "Crosshair style",
               "Crosshair size", "Aim FOV circle", "Night vision",
-              "Thermal vision"):
+              "Thermal vision", "Hide HUD", "Hide radar", "Big map"):
         assert TW(s) + ITEM_SPACING_X + 40 <= rx1 - rx0, "right row clipped: " + s
 
 
