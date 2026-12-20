@@ -103,6 +103,21 @@ namespace Settings
 		int HideRadar     = 0;
 		int FlyKey        = 0;    // VK to hold; 0 = feature off
 		int FlySpeed      = 100;  // km/h
+		// seventh batch (row 270) - vehicle colours & styling
+		int PaintPrimary   = 0;    // 0..160 = Features::PaintLabel (paint index)
+		int PaintSecondary = 0;    // 0..160
+		int Cust1R = 255, Cust1G = 255, Cust1B = 255;  // custom primary RGB, 0..255
+		int Cust2R = 255, Cust2G = 255, Cust2B = 255;  // custom secondary RGB, 0..255
+		int NeonLights = 0;                              // all four sides, tick-applied
+		int NeonR = 255, NeonG = 255, NeonB = 255;       // neon RGB, 0..255
+		int SmokeR = 255, SmokeG = 255, SmokeB = 255;    // tyre smoke RGB, 0..255
+		int XenonColour = 0;   // 0..12 xenon paint index (needs xenon upgrades)
+		int WheelType   = 0;   // 0..12 = Features::WheelTypeLabel
+		int WindowTint  = 0;   // 0..6  = Features::WindowTintLabel
+		int PlateStyle  = 0;   // 0..12 = Features::PlateStyleLabel (6+ needs b3095+)
+		int Livery      = 0;   // 0..count-1 of the current vehicle
+		int DoorLock    = 0;   // 0 = leave alone, 1..10 = eVehicleLockState
+		int DirtLevel   = 0;   // 0..15 (0 = clean)
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

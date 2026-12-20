@@ -224,4 +224,23 @@ namespace Game
 	void   SetVehicleMod(int vehicle, int modType, int modIndex, bool customTires);
 	int    GetNumVehicleMods(int vehicle, int modType);
 	void   ToggleVehicleMod(int vehicle, int modType, bool toggle);
+
+	// Vehicle colours & styling, seventh batch (row 270).  Paint indexes are
+	// the game's documented paint table (the DurtyFree dump the native docs
+	// cite); RGB setters take 0..255 components.
+	void   SetVehicleColours(int vehicle, int colorPrimary, int colorSecondary);
+	void   SetVehicleCustomPrimaryColour(int vehicle, int r, int g, int b);
+	void   SetVehicleCustomSecondaryColour(int vehicle, int r, int g, int b);
+	void   ClearVehicleCustomPrimaryColour(int vehicle);
+	void   ClearVehicleCustomSecondaryColour(int vehicle);
+	void   SetVehicleNeonEnabled(int vehicle, int index, bool toggle);
+	void   SetVehicleNeonColour(int vehicle, int r, int g, int b);
+	void   SetVehicleTyreSmokeColor(int vehicle, int r, int g, int b);
+	void   SetVehicleXenonLightColorIndex(int vehicle, int colorIndex);
+	void   SetVehicleWindowTint(int vehicle, int tint);
+	void   SetVehicleWheelType(int vehicle, int wheelType);
+	void   SetVehicleNumberPlateTextIndex(int vehicle, int plateIndex);
+	int    GetVehicleLiveryCount(int vehicle);
+	void   SetVehicleLivery(int vehicle, int livery);
+	void   SetVehicleDoorsLocked(int vehicle, int doorLockStatus);
 }

@@ -176,6 +176,29 @@ namespace Settings
 			g.HideRadar      = GetPrivateProfileIntA("gameplay", "noradar", g.HideRadar, path.c_str());
 			g.FlyKey         = GetPrivateProfileIntA("gameplay", "flykey", g.FlyKey, path.c_str());
 			g.FlySpeed       = GetPrivateProfileIntA("gameplay", "flyspd", g.FlySpeed, path.c_str());
+			// seventh batch (row 270) - vehicle colours & styling
+			g.PaintPrimary   = GetPrivateProfileIntA("gameplay", "paint1", g.PaintPrimary, path.c_str());
+			g.PaintSecondary = GetPrivateProfileIntA("gameplay", "paint2", g.PaintSecondary, path.c_str());
+			g.Cust1R = GetPrivateProfileIntA("gameplay", "c1r", g.Cust1R, path.c_str());
+			g.Cust1G = GetPrivateProfileIntA("gameplay", "c1g", g.Cust1G, path.c_str());
+			g.Cust1B = GetPrivateProfileIntA("gameplay", "c1b", g.Cust1B, path.c_str());
+			g.Cust2R = GetPrivateProfileIntA("gameplay", "c2r", g.Cust2R, path.c_str());
+			g.Cust2G = GetPrivateProfileIntA("gameplay", "c2g", g.Cust2G, path.c_str());
+			g.Cust2B = GetPrivateProfileIntA("gameplay", "c2b", g.Cust2B, path.c_str());
+			g.NeonLights = GetPrivateProfileIntA("gameplay", "neon", g.NeonLights, path.c_str());
+			g.NeonR = GetPrivateProfileIntA("gameplay", "nnr", g.NeonR, path.c_str());
+			g.NeonG = GetPrivateProfileIntA("gameplay", "nng", g.NeonG, path.c_str());
+			g.NeonB = GetPrivateProfileIntA("gameplay", "nnb", g.NeonB, path.c_str());
+			g.SmokeR = GetPrivateProfileIntA("gameplay", "smr", g.SmokeR, path.c_str());
+			g.SmokeG = GetPrivateProfileIntA("gameplay", "smg", g.SmokeG, path.c_str());
+			g.SmokeB = GetPrivateProfileIntA("gameplay", "smb", g.SmokeB, path.c_str());
+			g.XenonColour = GetPrivateProfileIntA("gameplay", "xenon", g.XenonColour, path.c_str());
+			g.WheelType   = GetPrivateProfileIntA("gameplay", "wheel", g.WheelType, path.c_str());
+			g.WindowTint  = GetPrivateProfileIntA("gameplay", "tint", g.WindowTint, path.c_str());
+			g.PlateStyle  = GetPrivateProfileIntA("gameplay", "plate", g.PlateStyle, path.c_str());
+			g.Livery      = GetPrivateProfileIntA("gameplay", "liv", g.Livery, path.c_str());
+			g.DoorLock    = GetPrivateProfileIntA("gameplay", "lock", g.DoorLock, path.c_str());
+			g.DirtLevel   = GetPrivateProfileIntA("gameplay", "dirt", g.DirtLevel, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -260,6 +283,28 @@ namespace Settings
 			g.HideRadar = g.HideRadar ? 1 : 0;
 			if (g.FlyKey < 0 || g.FlyKey > 255) g.FlyKey = 0;
 			if (g.FlySpeed < 10 || g.FlySpeed > 500) g.FlySpeed = 100;
+			if (g.PaintPrimary < 0 || g.PaintPrimary > 160) g.PaintPrimary = 0;
+			if (g.PaintSecondary < 0 || g.PaintSecondary > 160) g.PaintSecondary = 0;
+			if (g.Cust1R < 0 || g.Cust1R > 255) g.Cust1R = 255;
+			if (g.Cust1G < 0 || g.Cust1G > 255) g.Cust1G = 255;
+			if (g.Cust1B < 0 || g.Cust1B > 255) g.Cust1B = 255;
+			if (g.Cust2R < 0 || g.Cust2R > 255) g.Cust2R = 255;
+			if (g.Cust2G < 0 || g.Cust2G > 255) g.Cust2G = 255;
+			if (g.Cust2B < 0 || g.Cust2B > 255) g.Cust2B = 255;
+			g.NeonLights = g.NeonLights ? 1 : 0;
+			if (g.NeonR < 0 || g.NeonR > 255) g.NeonR = 255;
+			if (g.NeonG < 0 || g.NeonG > 255) g.NeonG = 255;
+			if (g.NeonB < 0 || g.NeonB > 255) g.NeonB = 255;
+			if (g.SmokeR < 0 || g.SmokeR > 255) g.SmokeR = 255;
+			if (g.SmokeG < 0 || g.SmokeG > 255) g.SmokeG = 255;
+			if (g.SmokeB < 0 || g.SmokeB > 255) g.SmokeB = 255;
+			if (g.XenonColour < 0 || g.XenonColour > 12) g.XenonColour = 0;
+			if (g.WheelType < 0 || g.WheelType > 12) g.WheelType = 0;
+			if (g.WindowTint < 0 || g.WindowTint > 6) g.WindowTint = 0;
+			if (g.PlateStyle < 0 || g.PlateStyle > 12) g.PlateStyle = 0;
+			if (g.Livery < 0 || g.Livery > 99) g.Livery = 0;
+			if (g.DoorLock < 0 || g.DoorLock > 10) g.DoorLock = 0;
+			if (g.DirtLevel < 0 || g.DirtLevel > 15) g.DirtLevel = 0;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -427,6 +472,29 @@ namespace Settings
 			ok = WriteInt("gameplay", "noradar", g.HideRadar) && ok;
 			ok = WriteInt("gameplay", "flykey", g.FlyKey) && ok;
 			ok = WriteInt("gameplay", "flyspd", g.FlySpeed) && ok;
+			// seventh batch (row 270) - vehicle colours & styling
+			ok = WriteInt("gameplay", "paint1", g.PaintPrimary) && ok;
+			ok = WriteInt("gameplay", "paint2", g.PaintSecondary) && ok;
+			ok = WriteInt("gameplay", "c1r", g.Cust1R) && ok;
+			ok = WriteInt("gameplay", "c1g", g.Cust1G) && ok;
+			ok = WriteInt("gameplay", "c1b", g.Cust1B) && ok;
+			ok = WriteInt("gameplay", "c2r", g.Cust2R) && ok;
+			ok = WriteInt("gameplay", "c2g", g.Cust2G) && ok;
+			ok = WriteInt("gameplay", "c2b", g.Cust2B) && ok;
+			ok = WriteInt("gameplay", "neon", g.NeonLights) && ok;
+			ok = WriteInt("gameplay", "nnr", g.NeonR) && ok;
+			ok = WriteInt("gameplay", "nng", g.NeonG) && ok;
+			ok = WriteInt("gameplay", "nnb", g.NeonB) && ok;
+			ok = WriteInt("gameplay", "smr", g.SmokeR) && ok;
+			ok = WriteInt("gameplay", "smg", g.SmokeG) && ok;
+			ok = WriteInt("gameplay", "smb", g.SmokeB) && ok;
+			ok = WriteInt("gameplay", "xenon", g.XenonColour) && ok;
+			ok = WriteInt("gameplay", "wheel", g.WheelType) && ok;
+			ok = WriteInt("gameplay", "tint", g.WindowTint) && ok;
+			ok = WriteInt("gameplay", "plate", g.PlateStyle) && ok;
+			ok = WriteInt("gameplay", "liv", g.Livery) && ok;
+			ok = WriteInt("gameplay", "lock", g.DoorLock) && ok;
+			ok = WriteInt("gameplay", "dirt", g.DirtLevel) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

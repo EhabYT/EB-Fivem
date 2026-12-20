@@ -1363,6 +1363,29 @@ elif TAB == "gameplay":
     ry = gaction(rx0, rx1, ry, "Explode closest vehicle", "Explode")
     ry = ginput(rx0, rx1, ry, "Plate text", "EBENGIN")
     ry = gaction(rx0, rx1, ry, "Set plate", "Apply")
+    ry = gcombo(rx0, rx1, ry, "Primary paint", "Metallic Silver")
+    ry = gcombo(rx0, rx1, ry, "Secondary paint", "Matte Black")
+    ry = gslider(rx0, rx1, ry, "Custom primary red", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Custom primary green", "0", 0.0)
+    ry = gslider(rx0, rx1, ry, "Custom primary blue", "128", 128 / 255.0)
+    ry = gslider(rx0, rx1, ry, "Custom secondary red", "30", 30 / 255.0)
+    ry = gslider(rx0, rx1, ry, "Custom secondary green", "30", 30 / 255.0)
+    ry = gslider(rx0, rx1, ry, "Custom secondary blue", "30", 30 / 255.0)
+    ry = gaction(rx0, rx1, ry, "Clear custom colours", "Clear")
+    ry = gtoggle(rx0, ry, "Neon lights", True)
+    ry = gslider(rx0, rx1, ry, "Neon colour red", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Neon colour green", "0", 0.0)
+    ry = gslider(rx0, rx1, ry, "Neon colour blue", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Tyre smoke red", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Tyre smoke green", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Tyre smoke blue", "255", 1.0)
+    ry = gslider(rx0, rx1, ry, "Xenon colour", "5", 5 / 12.0)
+    ry = gcombo(rx0, rx1, ry, "Window tint", "Dark Smoke")
+    ry = gcombo(rx0, rx1, ry, "Wheel type", "High End")
+    ry = gcombo(rx0, rx1, ry, "Plate style", "San Andreas Blue")
+    ry = gslider(rx0, rx1, ry, "Livery", "2", 2 / 9.0)
+    ry = gcombo(rx0, rx1, ry, "Door lock", "Locked")
+    ry = gslider(rx0, rx1, ry, "Dirt level", "4", 4 / 15.0)
     ry = gcombo(rx0, rx1, ry, "Spawn model", "Zentorno")
     ry = gaction(rx0, rx1, ry, "Spawn vehicle", "Spawn")
     ry += ITEM_SPACING_Y
@@ -1428,6 +1451,14 @@ elif TAB == "gameplay":
               "Enter closest vehicle", "Bring closest vehicle",
               "Delete vehicle", "Upright vehicle", "Max upgrades",
               "Explode closest vehicle", "Plate text", "Set plate",
+              "Primary paint", "Secondary paint",
+              "Custom primary red", "Custom primary green", "Custom primary blue",
+              "Custom secondary red", "Custom secondary green", "Custom secondary blue",
+              "Clear custom colours", "Neon lights",
+              "Neon colour red", "Neon colour green", "Neon colour blue",
+              "Tyre smoke red", "Tyre smoke green", "Tyre smoke blue",
+              "Xenon colour", "Window tint", "Wheel type", "Plate style",
+              "Livery", "Door lock", "Dirt level",
               "Spawn model", "Spawn vehicle",
               "World", "Time of day", "Freeze time", "Slow motion",
               "Traffic density", "Ped density", "Parked vehicle density",

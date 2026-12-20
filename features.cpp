@@ -68,6 +68,7 @@ namespace Features
 	static bool g_slomoWasOn = false;    // row 268
 	static bool g_sneakWasOn = false;    // row 268
 	static bool g_noradarWasOn = false;  // row 268
+	static bool g_neonWasOn = false;     // row 270
 
 	// Teleporting and flying move the vehicle the player is seated in, not
 	// just the ped - moving the ped alone leaves the vehicle behind (row 268).
@@ -155,7 +156,7 @@ namespace Features
 				|| g_driftWasOn || g_weatherWasOn || g_noexplWasOn || g_vdmgWasOn
 				|| g_ivdmgWasOn || g_zerogWasOn || g_bigmapWasOn || g_hregenWasOn
 				|| g_hcapWasOn || g_noiseWasOn || g_slomoWasOn || g_sneakWasOn
-				|| g_noradarWasOn)
+				|| g_noradarWasOn || g_neonWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
@@ -166,6 +167,7 @@ namespace Features
 				g_ivdmgWasOn = g_zerogWasOn = g_bigmapWasOn = g_hregenWasOn = false;
 				g_hcapWasOn = g_noiseWasOn = g_slomoWasOn = g_sneakWasOn = false;
 				g_noradarWasOn = false;
+				g_neonWasOn = false;
 			}
 			return;
 		}
@@ -427,6 +429,25 @@ namespace Features
 				if (fxVeh != 0)
 					Game::SetVehicleTyresCanBurst(fxVeh, true);
 				g_bptiresWasOn = false;
+			}
+			if (gp.NeonLights)
+			{
+				if (fxVeh != 0)
+				{
+					// Documented side indices: 0 left, 1 right, 2 front, 3 back.
+					for (int side = 0; side < 4; ++side)
+						Game::SetVehicleNeonEnabled(fxVeh, side, true);
+				}
+				g_neonWasOn = true;
+			}
+			else if (g_neonWasOn)
+			{
+				if (fxVeh != 0)
+				{
+					for (int side = 0; side < 4; ++side)
+						Game::SetVehicleNeonEnabled(fxVeh, side, false);
+				}
+				g_neonWasOn = false;
 			}
 			if (gp.InvisibleVehicle)
 			{
@@ -1127,5 +1148,451 @@ namespace Features
 		Game::ToggleVehicleMod(vehicle, 18, true);
 		Game::ToggleVehicleMod(vehicle, 22, true);
 		return ActionResult::Ok;
+	}
+
+	// ---- vehicle colours & styling (row 270) -------------------------
+	// The paint table is the game's documented paint index list - the
+	// DurtyFree vehicleColors.json the native docs themselves cite.  Index
+	// = paint index passed to SET_VEHICLE_COLOURS.
+	static const char* kPaintLabels[] =
+	{
+		"Metallic Black",
+		"Metallic Graphite Black",
+		"Metallic Black Steal",
+		"Metallic Dark Silver",
+		"Metallic Silver",
+		"Metallic Blue Silver",
+		"Metallic Steel Gray",
+		"Metallic Shadow Silver",
+		"Metallic Stone Silver",
+		"Metallic Midnight Silver",
+		"Metallic Gun Metal",
+		"Metallic Anthracite Grey",
+		"Matte Black",
+		"Matte Gray",
+		"Matte Light Grey",
+		"Util Black",
+		"Util Black Poly",
+		"Util Dark silver",
+		"Util Silver",
+		"Util Gun Metal",
+		"Util Shadow Silver",
+		"Worn Black",
+		"Worn Graphite",
+		"Worn Silver Grey",
+		"Worn Silver",
+		"Worn Blue Silver",
+		"Worn Shadow Silver",
+		"Metallic Red",
+		"Metallic Torino Red",
+		"Metallic Formula Red",
+		"Metallic Blaze Red",
+		"Metallic Graceful Red",
+		"Metallic Garnet Red",
+		"Metallic Desert Red",
+		"Metallic Cabernet Red",
+		"Metallic Candy Red",
+		"Metallic Sunrise Orange",
+		"Metallic Classic Gold",
+		"Metallic Orange",
+		"Matte Red",
+		"Matte Dark Red",
+		"Matte Orange",
+		"Matte Yellow",
+		"Util Red",
+		"Util Bright Red",
+		"Util Garnet Red",
+		"Worn Red",
+		"Worn Golden Red",
+		"Worn Dark Red",
+		"Metallic Dark Green",
+		"Metallic Racing Green",
+		"Metallic Sea Green",
+		"Metallic Olive Green",
+		"Metallic Green",
+		"Metallic Gasoline Blue Green",
+		"Matte Lime Green",
+		"Util Dark Green",
+		"Util Green",
+		"Worn Dark Green",
+		"Worn Green",
+		"Worn Sea Wash",
+		"Metallic Midnight Blue",
+		"Metallic Dark Blue",
+		"Metallic Saxony Blue",
+		"Metallic Blue",
+		"Metallic Mariner Blue",
+		"Metallic Harbor Blue",
+		"Metallic Diamond Blue",
+		"Metallic Surf Blue",
+		"Metallic Nautical Blue",
+		"Metallic Bright Blue",
+		"Metallic Purple Blue",
+		"Metallic Spinnaker Blue",
+		"Metallic Ultra Blue",
+		"Metallic Bright Blue",
+		"Util Dark Blue",
+		"Util Midnight Blue",
+		"Util Blue",
+		"Util Sea Foam Blue",
+		"Uil Lightning blue",
+		"Util Maui Blue Poly",
+		"Util Bright Blue",
+		"Matte Dark Blue",
+		"Matte Blue",
+		"Matte Midnight Blue",
+		"Worn Dark blue",
+		"Worn Blue",
+		"Worn Light blue",
+		"Metallic Taxi Yellow",
+		"Metallic Race Yellow",
+		"Metallic Bronze",
+		"Metallic Yellow Bird",
+		"Metallic Lime",
+		"Metallic Champagne",
+		"Metallic Pueblo Beige",
+		"Metallic Dark Ivory",
+		"Metallic Choco Brown",
+		"Metallic Golden Brown",
+		"Metallic Light Brown",
+		"Metallic Straw Beige",
+		"Metallic Moss Brown",
+		"Metallic Biston Brown",
+		"Metallic Beechwood",
+		"Metallic Dark Beechwood",
+		"Metallic Choco Orange",
+		"Metallic Beach Sand",
+		"Metallic Sun Bleeched Sand",
+		"Metallic Cream",
+		"Util Brown",
+		"Util Medium Brown",
+		"Util Light Brown",
+		"Metallic White",
+		"Metallic Frost White",
+		"Worn Honey Beige",
+		"Worn Brown",
+		"Worn Dark Brown",
+		"Worn straw beige",
+		"Brushed Steel",
+		"Brushed Black steel",
+		"Brushed Aluminium",
+		"Chrome",
+		"Worn Off White",
+		"Util Off White",
+		"Worn Orange",
+		"Worn Light Orange",
+		"Metallic Securicor Green",
+		"Worn Taxi Yellow",
+		"police car blue",
+		"Matte Green",
+		"Matte Brown",
+		"Worn Orange",
+		"Matte White",
+		"Worn White",
+		"Worn Olive Army Green",
+		"Pure White",
+		"Hot Pink",
+		"Salmon pink",
+		"Metallic Vermillion Pink",
+		"Orange",
+		"Green",
+		"Blue",
+		"Mettalic Black Blue",
+		"Metallic Black Purple",
+		"Metallic Black Red",
+		"hunter green",
+		"Metallic Purple",
+		"Metaillic V Dark Blue",
+		"MODSHOP BLACK1",
+		"Matte Purple",
+		"Matte Dark Purple",
+		"Metallic Lava Red",
+		"Matte Forest Green",
+		"Matte Olive Drab",
+		"Matte Desert Brown",
+		"Matte Desert Tan",
+		"Matte Foilage Green",
+		"DEFAULT ALLOY COLOR",
+		"Epsilon Blue",
+		"MP100 GOLD",
+		"MP100 GOLD SATIN",
+		"MP100 GOLD SPEC",
+	};
+
+	// Documented enums from the native docs: wheel types (SET_VEHICLE_WHEEL_TYPE),
+	// WindowTints (SET_VEHICLE_WINDOW_TINT), eVehiclePlateIndicies
+	// (GET_VEHICLE_NUMBER_PLATE_TEXT_INDEX), eVehicleLockState
+	// (SET_VEHICLE_DOORS_LOCKED).
+	static const char* kWheelTypeLabels[] =
+	{
+		"Sport",
+		"Muscle",
+		"Lowrider",
+		"SUV",
+		"Offroad",
+		"Tuner",
+		"Bike Wheels",
+		"High End",
+		"Benny's Originals",
+		"Benny's Bespoke",
+		"Racing",
+		"Street",
+		"Track",
+	};
+	static const char* kWindowTintLabels[] =
+	{
+		"None",
+		"Pure Black",
+		"Dark Smoke",
+		"Light Smoke",
+		"Stock",
+		"Limo",
+		"Green",
+	};
+	static const char* kPlateStyleLabels[] =
+	{
+		"San Andreas Cursive",
+		"San Andreas Black",
+		"San Andreas Blue",
+		"San Andreas Plain",
+		"SA Except",
+		"North Yankton",
+		"eCola",
+		"Las Venturas",
+		"Liberty City",
+		"LS Car Meet",
+		"LS Panic",
+		"LS Pounders",
+		"Sprunk",
+	};
+	static const char* kDoorLockLabels[] =
+	{
+		"None",
+		"Unlocked",
+		"Locked",
+		"Lockout player only",
+		"Locked player inside",
+		"Locked initially",
+		"Force shut doors",
+		"Locked but can be damaged",
+		"Locked but boot unlocked",
+		"Locked no passengers",
+		"Cannot enter",
+	};
+
+	int PaintCount()
+	{
+		return (int)(sizeof(kPaintLabels) / sizeof(kPaintLabels[0]));
+	}
+
+	const char* PaintLabel(int index)
+	{
+		if (index < 0 || index >= PaintCount())
+			index = 0;
+		return kPaintLabels[index];
+	}
+
+	int WheelTypeCount()
+	{
+		return (int)(sizeof(kWheelTypeLabels) / sizeof(kWheelTypeLabels[0]));
+	}
+
+	const char* WheelTypeLabel(int index)
+	{
+		if (index < 0 || index >= WheelTypeCount())
+			index = 0;
+		return kWheelTypeLabels[index];
+	}
+
+	int WindowTintCount()
+	{
+		return (int)(sizeof(kWindowTintLabels) / sizeof(kWindowTintLabels[0]));
+	}
+
+	const char* WindowTintLabel(int index)
+	{
+		if (index < 0 || index >= WindowTintCount())
+			index = 0;
+		return kWindowTintLabels[index];
+	}
+
+	int PlateStyleCount()
+	{
+		return (int)(sizeof(kPlateStyleLabels) / sizeof(kPlateStyleLabels[0]));
+	}
+
+	const char* PlateStyleLabel(int index)
+	{
+		if (index < 0 || index >= PlateStyleCount())
+			index = 0;
+		return kPlateStyleLabels[index];
+	}
+
+	int DoorLockCount()
+	{
+		return (int)(sizeof(kDoorLockLabels) / sizeof(kDoorLockLabels[0]));
+	}
+
+	const char* DoorLockLabel(int index)
+	{
+		if (index < 0 || index >= DoorLockCount())
+			index = 0;
+		return kDoorLockLabels[index];
+	}
+
+	// Shared prelude: the vehicle the player is seated in.
+	static ActionResult StyleTarget(int& vehicle)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetPaintColours(int primary, int secondary)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleColours(vehicle, primary, secondary);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetCustomPrimary(int r, int g, int b)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleCustomPrimaryColour(vehicle, r, g, b);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetCustomSecondary(int r, int g, int b)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleCustomSecondaryColour(vehicle, r, g, b);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetNeonColour(int r, int g, int b)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleNeonColour(vehicle, r, g, b);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetTyreSmokeColour(int r, int g, int b)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleTyreSmokeColor(vehicle, r, g, b);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetXenonColour(int index)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleXenonLightColorIndex(vehicle, index);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetWindowTint(int tint)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleWindowTint(vehicle, tint);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetWheelType(int type)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleWheelType(vehicle, type);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetPlateStyle(int index)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleNumberPlateTextIndex(vehicle, index);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetLivery(int livery)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		const int count = Game::GetVehicleLiveryCount(vehicle);
+		if (count > 0 && livery >= count)
+			livery = count - 1;
+		Game::SetVehicleLivery(vehicle, livery);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetDoorLock(int state)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleDoorsLocked(vehicle, state);
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetDirtLevel(float level)
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::SetVehicleDirtLevel(vehicle, level);
+		return ActionResult::Ok;
+	}
+
+	ActionResult ClearCustomColours()
+	{
+		int vehicle = 0;
+		const ActionResult res = StyleTarget(vehicle);
+		if (res != ActionResult::Ok)
+			return res;
+		Game::ClearVehicleCustomPrimaryColour(vehicle);
+		Game::ClearVehicleCustomSecondaryColour(vehicle);
+		return ActionResult::Ok;
+	}
+
+	int LiveryCount()
+	{
+		int vehicle = 0;
+		if (StyleTarget(vehicle) != ActionResult::Ok)
+			return 0;
+		return Game::GetVehicleLiveryCount(vehicle);
 	}
 }

@@ -122,6 +122,22 @@ namespace Features
 	ActionResult SetPlate(const char* text);        // row 268
 	ActionResult MaxUpgrades();                     // row 268
 
+	// Vehicle colours & styling (row 270).  All of these act on the vehicle
+	// the player is seated in and return NoVehicle on foot.
+	ActionResult SetPaintColours(int primary, int secondary);   // row 270
+	ActionResult SetCustomPrimary(int r, int g, int b);         // row 270
+	ActionResult SetCustomSecondary(int r, int g, int b);       // row 270
+	ActionResult ClearCustomColours();                          // row 270
+	ActionResult SetNeonColour(int r, int g, int b);            // row 270
+	ActionResult SetTyreSmokeColour(int r, int g, int b);       // row 270
+	ActionResult SetXenonColour(int index);                     // row 270
+	ActionResult SetWindowTint(int tint);                       // row 270
+	ActionResult SetWheelType(int type);                        // row 270
+	ActionResult SetPlateStyle(int index);                      // row 270
+	ActionResult SetLivery(int livery);                         // row 270
+	ActionResult SetDoorLock(int state);                        // row 270
+	ActionResult SetDirtLevel(float level);                     // row 270
+
 	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
 	// are the weather types the game documents.  Label for the UI, native
 	// name for the call - one table, one length.
@@ -136,6 +152,23 @@ namespace Features
 	int          PlayerModelCount();
 	const char*  PlayerModelLabel(int index);
 	const char*  PlayerModelNative(int index);
+
+	// Styling combo backing (row 270): documented label tables for the
+	// cosmetics rows.  Paint labels are the game's paint table (the DurtyFree
+	// dump the native docs cite, index = paint index); the others mirror the
+	// enums the natives document (eVehicleLockState, WindowTints, wheel types,
+	// eVehiclePlateIndicies).
+	int          PaintCount();                 // 161 documented paint indexes
+	const char*  PaintLabel(int index);        // 0..160
+	int          WheelTypeCount();             // 0..12
+	const char*  WheelTypeLabel(int index);
+	int          WindowTintCount();            // 0..6
+	const char*  WindowTintLabel(int index);
+	int          PlateStyleCount();            // 0..12 (6+ needs game build b3095+)
+	const char*  PlateStyleLabel(int index);
+	int          DoorLockCount();              // 0..10 (0 = leave the lock alone)
+	const char*  DoorLockLabel(int index);
+	int          LiveryCount();                // per vehicle; 0 on foot
 
 	// Async model-load status (row 266).  SpawnVehicle / ChangeModel queue
 	// one request; Tick advances it (model loads take several frames).  The

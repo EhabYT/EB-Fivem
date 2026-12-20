@@ -190,6 +190,21 @@ namespace Game
 	static const uint64_t HASH_SET_VEHICLE_MOD                = 0x6AF0636DDEDCB6DDULL;
 	static const uint64_t HASH_GET_NUM_VEHICLE_MODS           = 0xE38E9162A2500646ULL;
 	static const uint64_t HASH_TOGGLE_VEHICLE_MOD             = 0x2A1F4F37F95BAD08ULL;
+	static const uint64_t HASH_SET_VEHICLE_COLOURS            = 0x4F1D4BE3A7F24601ULL;
+	static const uint64_t HASH_SET_VEHICLE_CUSTOM_PRIMARY     = 0x7141766F91D15BEAULL;
+	static const uint64_t HASH_SET_VEHICLE_CUSTOM_SECONDARY   = 0x36CED73BFED89754ULL;
+	static const uint64_t HASH_CLEAR_VEHICLE_CUSTOM_PRIMARY   = 0x55E1D2758F34E437ULL;
+	static const uint64_t HASH_CLEAR_VEHICLE_CUSTOM_SECONDARY = 0x5FFBDEEC3E8E2009ULL;
+	static const uint64_t HASH_SET_VEHICLE_NEON_ENABLED       = 0x2AA720E4287BF269ULL;
+	static const uint64_t HASH_SET_VEHICLE_NEON_COLOUR        = 0x8E0A582209A62695ULL;
+	static const uint64_t HASH_SET_VEHICLE_TYRE_SMOKE_COLOR   = 0xB5BA80F839791C0FULL;
+	static const uint64_t HASH_SET_VEHICLE_XENON_COLOR_INDEX  = 0xE41033B25D003A07ULL;
+	static const uint64_t HASH_SET_VEHICLE_WINDOW_TINT        = 0x57C51E6BAD752696ULL;
+	static const uint64_t HASH_SET_VEHICLE_WHEEL_TYPE         = 0x487EB21CC7295BA1ULL;
+	static const uint64_t HASH_SET_VEHICLE_PLATE_TEXT_INDEX   = 0x9088EB5A43FFB0A1ULL;
+	static const uint64_t HASH_GET_VEHICLE_LIVERY_COUNT       = 0x87B63E25A529D526ULL;
+	static const uint64_t HASH_SET_VEHICLE_LIVERY             = 0x60BF608F1B8CD1B6ULL;
+	static const uint64_t HASH_SET_VEHICLE_DOORS_LOCKED       = 0xB664292EAECF7FA6ULL;
 
 	// ------------------------------------------------------------------
 	// Bridge state
@@ -1528,5 +1543,132 @@ namespace Game
 		c.PushI(modType);
 		c.PushI(toggle ? 1 : 0);
 		CallRaw(HASH_TOGGLE_VEHICLE_MOD, c);
+	}
+
+	void SetVehicleColours(int vehicle, int colorPrimary, int colorSecondary)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(colorPrimary);
+		c.PushI(colorSecondary);
+		CallRaw(HASH_SET_VEHICLE_COLOURS, c);
+	}
+
+	void SetVehicleCustomPrimaryColour(int vehicle, int r, int g, int b)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(r);
+		c.PushI(g);
+		c.PushI(b);
+		CallRaw(HASH_SET_VEHICLE_CUSTOM_PRIMARY, c);
+	}
+
+	void SetVehicleCustomSecondaryColour(int vehicle, int r, int g, int b)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(r);
+		c.PushI(g);
+		c.PushI(b);
+		CallRaw(HASH_SET_VEHICLE_CUSTOM_SECONDARY, c);
+	}
+
+	void ClearVehicleCustomPrimaryColour(int vehicle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		CallRaw(HASH_CLEAR_VEHICLE_CUSTOM_PRIMARY, c);
+	}
+
+	void ClearVehicleCustomSecondaryColour(int vehicle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		CallRaw(HASH_CLEAR_VEHICLE_CUSTOM_SECONDARY, c);
+	}
+
+	void SetVehicleNeonEnabled(int vehicle, int index, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(index);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_SET_VEHICLE_NEON_ENABLED, c);
+	}
+
+	void SetVehicleNeonColour(int vehicle, int r, int g, int b)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(r);
+		c.PushI(g);
+		c.PushI(b);
+		CallRaw(HASH_SET_VEHICLE_NEON_COLOUR, c);
+	}
+
+	void SetVehicleTyreSmokeColor(int vehicle, int r, int g, int b)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(r);
+		c.PushI(g);
+		c.PushI(b);
+		CallRaw(HASH_SET_VEHICLE_TYRE_SMOKE_COLOR, c);
+	}
+
+	void SetVehicleXenonLightColorIndex(int vehicle, int colorIndex)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(colorIndex);
+		CallRaw(HASH_SET_VEHICLE_XENON_COLOR_INDEX, c);
+	}
+
+	void SetVehicleWindowTint(int vehicle, int tint)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(tint);
+		CallRaw(HASH_SET_VEHICLE_WINDOW_TINT, c);
+	}
+
+	void SetVehicleWheelType(int vehicle, int wheelType)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(wheelType);
+		CallRaw(HASH_SET_VEHICLE_WHEEL_TYPE, c);
+	}
+
+	void SetVehicleNumberPlateTextIndex(int vehicle, int plateIndex)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(plateIndex);
+		CallRaw(HASH_SET_VEHICLE_PLATE_TEXT_INDEX, c);
+	}
+
+	int GetVehicleLiveryCount(int vehicle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		return CallRaw(HASH_GET_VEHICLE_LIVERY_COUNT, c) ? c.ResultI32() : 0;
+	}
+
+	void SetVehicleLivery(int vehicle, int livery)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(livery);
+		CallRaw(HASH_SET_VEHICLE_LIVERY, c);
+	}
+
+	void SetVehicleDoorsLocked(int vehicle, int doorLockStatus)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(doorLockStatus);
+		CallRaw(HASH_SET_VEHICLE_DOORS_LOCKED, c);
 	}
 }

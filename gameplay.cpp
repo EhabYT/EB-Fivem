@@ -168,6 +168,52 @@ namespace Gameplay
 		return changed;
 	}
 
+	// Row 270: styling rows live-preview on the car - the setter runs while
+	// the widget is active, the value persists on release, and the refusal
+	// (on foot / no bridge) lands once at edit end instead of per frame.
+	static void StyleFeedback(Features::ActionResult r)
+	{
+		if (r == Features::ActionResult::NoVehicle)
+		{
+			Activity::Push("Gameplay: style refused - you are on foot.");
+			Toasts::Push(Toasts::Warn, "You are on foot - nothing to style.");
+		}
+		else if (r == Features::ActionResult::NoBridge)
+		{
+			Activity::Push("Gameplay: style refused - the bridge is not connected.");
+			Toasts::Push(Toasts::Warn, "Native bridge not available.");
+		}
+	}
+
+	static bool StyleSlider(const char* label, const char* id, int* v, int lo, int hi,
+		const char* fmt, Features::ActionResult (*apply)(), const char* tip = nullptr)
+	{
+		if (!SliderRow(label, id, v, lo, hi, fmt))
+			return false;
+		const Features::ActionResult r = apply();
+		if (ImGui::IsItemDeactivatedAfterEdit())
+		{
+			Settings::Save();
+			StyleFeedback(r);
+		}
+		if (tip && ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", tip);
+		return true;
+	}
+
+	static bool StyleCombo(const char* label, const char* id, int* v,
+		const char* const* items, int count, Features::ActionResult (*apply)(),
+		const char* tip = nullptr)
+	{
+		if (!ComboRow(label, id, v, items, count))
+			return false;
+		Settings::Save();
+		StyleFeedback(apply());
+		if (tip && ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", tip);
+		return true;
+	}
+
 	// ------------------------------------------------------------------
 	// Per-frame driver
 	// ------------------------------------------------------------------
@@ -790,6 +836,155 @@ namespace Gameplay
 				if (!kSpawnLabels[0])
 					for (int i = 0; i < Features::SpawnModelCount(); ++i)
 						kSpawnLabels[i] = Features::SpawnModelLabel(i);
+			{
+				static const char* kPaintLabels[161] = { nullptr };
+				if (!kPaintLabels[0])
+					for (int i = 0; i < Features::PaintCount(); ++i)
+						kPaintLabels[i] = Features::PaintLabel(i);
+				static const char* kTintLabels[7] = { nullptr };
+				if (!kTintLabels[0])
+					for (int i = 0; i < Features::WindowTintCount(); ++i)
+						kTintLabels[i] = Features::WindowTintLabel(i);
+				static const char* kWheelLabels[13] = { nullptr };
+				if (!kWheelLabels[0])
+					for (int i = 0; i < Features::WheelTypeCount(); ++i)
+						kWheelLabels[i] = Features::WheelTypeLabel(i);
+				static const char* kPlateLabels[13] = { nullptr };
+				if (!kPlateLabels[0])
+					for (int i = 0; i < Features::PlateStyleCount(); ++i)
+						kPlateLabels[i] = Features::PlateStyleLabel(i);
+				static const char* kLockLabels[11] = { nullptr };
+				if (!kLockLabels[0])
+					for (int i = 0; i < Features::DoorLockCount(); ++i)
+						kLockLabels[i] = Features::DoorLockLabel(i);
+				StyleCombo("Primary paint", "###gp_paint1", &gp.PaintPrimary,
+					kPaintLabels, Features::PaintCount(),
+					[]() { return Features::SetPaintColours(
+						Settings::Current.Gameplay.PaintPrimary,
+						Settings::Current.Gameplay.PaintSecondary); },
+					"The game's documented paint table (index = paint index).");
+				StyleCombo("Secondary paint", "###gp_paint2", &gp.PaintSecondary,
+					kPaintLabels, Features::PaintCount(),
+					[]() { return Features::SetPaintColours(
+						Settings::Current.Gameplay.PaintPrimary,
+						Settings::Current.Gameplay.PaintSecondary); });
+				StyleSlider("Custom primary red", "###gp_c1r", &gp.Cust1R, 0, 255, "%.0f",
+					[]() { return Features::SetCustomPrimary(
+						Settings::Current.Gameplay.Cust1R,
+						Settings::Current.Gameplay.Cust1G,
+						Settings::Current.Gameplay.Cust1B); });
+				StyleSlider("Custom primary green", "###gp_c1g", &gp.Cust1G, 0, 255, "%.0f",
+					[]() { return Features::SetCustomPrimary(
+						Settings::Current.Gameplay.Cust1R,
+						Settings::Current.Gameplay.Cust1G,
+						Settings::Current.Gameplay.Cust1B); });
+				StyleSlider("Custom primary blue", "###gp_c1b", &gp.Cust1B, 0, 255, "%.0f",
+					[]() { return Features::SetCustomPrimary(
+						Settings::Current.Gameplay.Cust1R,
+						Settings::Current.Gameplay.Cust1G,
+						Settings::Current.Gameplay.Cust1B); });
+				StyleSlider("Custom secondary red", "###gp_c2r", &gp.Cust2R, 0, 255, "%.0f",
+					[]() { return Features::SetCustomSecondary(
+						Settings::Current.Gameplay.Cust2R,
+						Settings::Current.Gameplay.Cust2G,
+						Settings::Current.Gameplay.Cust2B); });
+				StyleSlider("Custom secondary green", "###gp_c2g", &gp.Cust2G, 0, 255, "%.0f",
+					[]() { return Features::SetCustomSecondary(
+						Settings::Current.Gameplay.Cust2R,
+						Settings::Current.Gameplay.Cust2G,
+						Settings::Current.Gameplay.Cust2B); });
+				StyleSlider("Custom secondary blue", "###gp_c2b", &gp.Cust2B, 0, 255, "%.0f",
+					[]() { return Features::SetCustomSecondary(
+						Settings::Current.Gameplay.Cust2R,
+						Settings::Current.Gameplay.Cust2G,
+						Settings::Current.Gameplay.Cust2B); });
+				if (ActionRow("Clear custom colours", "Clear", "###gp_clearcol",
+					"Falls both sides back to the vehicle's own paint."))
+				{
+					switch (Features::ClearCustomColours())
+					{
+					case Features::ActionResult::Ok:
+						Activity::Push("Gameplay: custom colours cleared.");
+						Toasts::Push(Toasts::Success, "Custom colours cleared.");
+						break;
+					case Features::ActionResult::NoVehicle:
+						Activity::Push("Gameplay: clear refused - you are on foot.");
+						Toasts::Push(Toasts::Warn, "You are on foot - nothing to clear.");
+						break;
+					default:
+						Activity::Push("Gameplay: clear refused - the bridge is not connected.");
+						Toasts::Push(Toasts::Warn, "Native bridge not available.");
+						break;
+					}
+				}
+				if (ToggleInt("Neon lights", &gp.NeonLights,
+					"All four sides (left, right, front, back); turns off with the toggle."))
+					Settings::Save();
+				StyleSlider("Neon colour red", "###gp_nnr", &gp.NeonR, 0, 255, "%.0f",
+					[]() { return Features::SetNeonColour(
+						Settings::Current.Gameplay.NeonR,
+						Settings::Current.Gameplay.NeonG,
+						Settings::Current.Gameplay.NeonB); });
+				StyleSlider("Neon colour green", "###gp_nng", &gp.NeonG, 0, 255, "%.0f",
+					[]() { return Features::SetNeonColour(
+						Settings::Current.Gameplay.NeonR,
+						Settings::Current.Gameplay.NeonG,
+						Settings::Current.Gameplay.NeonB); });
+				StyleSlider("Neon colour blue", "###gp_nnb", &gp.NeonB, 0, 255, "%.0f",
+					[]() { return Features::SetNeonColour(
+						Settings::Current.Gameplay.NeonR,
+						Settings::Current.Gameplay.NeonG,
+						Settings::Current.Gameplay.NeonB); });
+				StyleSlider("Tyre smoke red", "###gp_smr", &gp.SmokeR, 0, 255, "%.0f",
+					[]() { return Features::SetTyreSmokeColour(
+						Settings::Current.Gameplay.SmokeR,
+						Settings::Current.Gameplay.SmokeG,
+						Settings::Current.Gameplay.SmokeB); });
+				StyleSlider("Tyre smoke green", "###gp_smg", &gp.SmokeG, 0, 255, "%.0f",
+					[]() { return Features::SetTyreSmokeColour(
+						Settings::Current.Gameplay.SmokeR,
+						Settings::Current.Gameplay.SmokeG,
+						Settings::Current.Gameplay.SmokeB); });
+				StyleSlider("Tyre smoke blue", "###gp_smb", &gp.SmokeB, 0, 255, "%.0f",
+					[]() { return Features::SetTyreSmokeColour(
+						Settings::Current.Gameplay.SmokeR,
+						Settings::Current.Gameplay.SmokeG,
+						Settings::Current.Gameplay.SmokeB); });
+				StyleSlider("Xenon colour", "###gp_xenon", &gp.XenonColour, 0, 12, "%.0f",
+					[]() { return Features::SetXenonColour(
+						Settings::Current.Gameplay.XenonColour); },
+					"Paint index 0-12; only visible on vehicles with xenon lights (Max upgrades).");
+				StyleCombo("Window tint", "###gp_tint", &gp.WindowTint,
+					kTintLabels, Features::WindowTintCount(),
+					[]() { return Features::SetWindowTint(
+						Settings::Current.Gameplay.WindowTint); });
+				StyleCombo("Wheel type", "###gp_wheel", &gp.WheelType,
+					kWheelLabels, Features::WheelTypeCount(),
+					[]() { return Features::SetWheelType(
+						Settings::Current.Gameplay.WheelType); });
+				StyleCombo("Plate style", "###gp_pstyle", &gp.PlateStyle,
+					kPlateLabels, Features::PlateStyleCount(),
+					[]() { return Features::SetPlateStyle(
+						Settings::Current.Gameplay.PlateStyle); },
+					"Styles 6+ (eCola .. Sprunk) need game build b3095 or newer.");
+				{
+					const int lmax = Features::LiveryCount();
+					StyleSlider("Livery", "###gp_liv", &gp.Livery, 0,
+						lmax > 1 ? lmax - 1 : 1, "%.0f",
+						[]() { return Features::SetLivery(
+							Settings::Current.Gameplay.Livery); },
+						"0..(count-1) of the vehicle you are in - every vehicle has its own set.");
+				}
+				StyleCombo("Door lock", "###gp_dlock", &gp.DoorLock,
+					kLockLabels, Features::DoorLockCount(),
+					[]() { return Features::SetDoorLock(
+						Settings::Current.Gameplay.DoorLock); },
+					"None (0) leaves the lock at the game's own behaviour.");
+				StyleSlider("Dirt level", "###gp_dirt", &gp.DirtLevel, 0, 15, "%.0f",
+					[]() { return Features::SetDirtLevel(
+						(float)Settings::Current.Gameplay.DirtLevel); },
+					"0 = clean, 15 = maximum dirt (the documented range).");
+			}
 				if (ComboRow("Spawn model", "###gp_spawnm", &gp.SpawnModel,
 					kSpawnLabels, Features::SpawnModelCount()))
 					Settings::Save();
