@@ -154,6 +154,20 @@ namespace Gameplay
 		return clicked;
 	}
 
+	// Row 268 - a text input row: label left, input frame filling the rest.
+	static bool InputRow(const char* label, const char* id, char* buf, size_t bufLen,
+		const char* tip)
+	{
+		ImGui::AlignTextToFramePadding();
+		ImGui::TextUnformatted(label);
+		ImGui::SameLine();
+		ImGui::SetNextItemWidth(-1);
+		const bool changed = ImGui::InputText(id, buf, bufLen);
+		if (tip && ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s", tip);
+		return changed;
+	}
+
 	// ------------------------------------------------------------------
 	// Per-frame driver
 	// ------------------------------------------------------------------
@@ -417,6 +431,8 @@ namespace Gameplay
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Noise level", "###gp_noise", &gp.NoiseLevel, 0, 200, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Sneaking noise", "###gp_sneak", &gp.SneakNoise, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (ToggleInt("Infinite stamina", &gp.InfiniteStamina,
 				"Stamina stays full while this is on.")) Settings::Save();
 			if (ToggleInt("Auto revive", &gp.AutoRevive,
@@ -570,6 +586,10 @@ namespace Gameplay
 				"Hold this key in a vehicle to push it to the boost speed.\nESC while pressing clears the binding.");
 			if (SliderRow("Boost speed", "###gp_boostspeed", &gp.BoostSpeed, 20, 400, "%.0f km/h"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			KeyBindRow("Fly key", "###gp_flykey", &gp.FlyKey, "Off",
+				"Hold this key to move in the direction you look - on foot or in\na vehicle. ESC while pressing clears the binding.");
+			if (SliderRow("Fly speed", "###gp_flyspd", &gp.FlySpeed, 10, 500, "%.0f km/h"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Engine power", "###gp_engpow", &gp.EnginePower, 0, 200, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (ToggleInt("Super jump", &gp.SuperJump)) Settings::Save();
@@ -699,6 +719,72 @@ namespace Gameplay
 					break;
 				}
 			}
+			if (ActionRow("Max upgrades", "Upgrade", "###gp_upgrades",
+				"Highest index in every mod slot, plus turbo and xenon lights."))
+			{
+				switch (Features::MaxUpgrades())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: vehicle upgraded.");
+					Toasts::Push(Toasts::Success, "Vehicle upgraded.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: upgrade refused - you are on foot.");
+					Toasts::Push(Toasts::Warn, "You are on foot - nothing to upgrade.");
+					break;
+				default:
+					Activity::Push("Gameplay: upgrade refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			if (ActionRow("Explode closest vehicle", "Explode", "###gp_explode",
+				"Blows up the nearest vehicle."))
+			{
+				switch (Features::ExplodeClosestVehicle())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: closest vehicle exploded.");
+					Toasts::Push(Toasts::Success, "Vehicle exploded.");
+					break;
+				case Features::ActionResult::NoVehicle:
+					Activity::Push("Gameplay: explode refused - no vehicle nearby.");
+					Toasts::Push(Toasts::Warn, "No vehicle nearby.");
+					break;
+				default:
+					Activity::Push("Gameplay: explode refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
+			{
+				static char plateBuf[12] = "EBENGIN";
+				InputRow("Plate text", "###gp_plate", plateBuf, sizeof(plateBuf),
+					"Up to 8 characters. Session-only - not written to settings.");
+				if (ActionRow("Set plate", "Apply", "###gp_setplate",
+					"Puts the text above on the vehicle you are in."))
+				{
+					switch (Features::SetPlate(plateBuf))
+					{
+					case Features::ActionResult::Ok:
+					{
+						char msg[64];
+						snprintf(msg, sizeof(msg), "Gameplay: plate set to %.8s.", plateBuf);
+						Activity::Push(msg);
+						Toasts::Push(Toasts::Success, "Plate updated.");
+						break;
+					}
+					case Features::ActionResult::NoVehicle:
+						Activity::Push("Gameplay: plate refused - you are on foot.");
+						Toasts::Push(Toasts::Warn, "You are on foot - no plate to set.");
+						break;
+					default:
+						Activity::Push("Gameplay: plate refused - the bridge is not connected.");
+						Toasts::Push(Toasts::Warn, "Native bridge not available.");
+						break;
+					}
+				}
+			}
 			{
 				static const char* kSpawnLabels[12] = { nullptr };
 				if (!kSpawnLabels[0])
@@ -742,9 +828,13 @@ namespace Gameplay
 			}
 			if (ToggleInt("Freeze time", &gp.FreezeTime,
 				"Holds the clock at the hour above.")) Settings::Save();
+			if (SliderRow("Slow motion", "###gp_slomo", &gp.SlowMotion, 0, 100, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Traffic density", "###gp_tdens", &gp.TrafficDensity, 0, 200, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			if (SliderRow("Ped density", "###gp_pdens", &gp.PedDensity, 0, 200, "%.0f%%"))
+				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
+			if (SliderRow("Parked vehicle density", "###gp_parkd", &gp.ParkedDensity, 0, 200, "%.0f%%"))
 				if (ImGui::IsItemDeactivatedAfterEdit()) Settings::Save();
 			{
 				static const char* kWeatherLabels[12] = { nullptr };
@@ -766,6 +856,21 @@ namespace Gameplay
 					}
 				}
 			}
+			if (ActionRow("Random weather", "Roll", "###gp_randw",
+				"Hands the weather back to the game's own random cycle."))
+			{
+				switch (Features::RandomWeather())
+				{
+				case Features::ActionResult::Ok:
+					Activity::Push("Gameplay: random weather requested.");
+					Toasts::Push(Toasts::Success, "Weather rerolled.");
+					break;
+				default:
+					Activity::Push("Gameplay: weather refused - the bridge is not connected.");
+					Toasts::Push(Toasts::Warn, "Native bridge not available.");
+					break;
+				}
+			}
 
 			ImGui::Spacing();
 			Gui::SectionTitle("Overlay", "##gp_seperator_ovl");
@@ -784,6 +889,8 @@ namespace Gameplay
 			if (ToggleInt("Thermal vision", &gp.ThermalVision)) Settings::Save();
 			if (ToggleInt("Hide HUD", &gp.HideHud,
 				"HUD and radar stay hidden while this is on.")) Settings::Save();
+			if (ToggleInt("Hide radar", &gp.HideRadar,
+				"Only the radar stays hidden.")) Settings::Save();
 			if (ToggleInt("Big map", &gp.BigMap)) Settings::Save();
 		}
 		ImGui::EndChild();

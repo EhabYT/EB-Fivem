@@ -169,6 +169,13 @@ namespace Settings
 			g.NoiseLevel     = GetPrivateProfileIntA("gameplay", "noise", g.NoiseLevel, path.c_str());
 			g.TrafficDensity = GetPrivateProfileIntA("gameplay", "tdens", g.TrafficDensity, path.c_str());
 			g.PedDensity     = GetPrivateProfileIntA("gameplay", "pdens", g.PedDensity, path.c_str());
+			// row 268 - sixth batch
+			g.SlowMotion     = GetPrivateProfileIntA("gameplay", "slomo", g.SlowMotion, path.c_str());
+			g.SneakNoise     = GetPrivateProfileIntA("gameplay", "sneak", g.SneakNoise, path.c_str());
+			g.ParkedDensity  = GetPrivateProfileIntA("gameplay", "parkd", g.ParkedDensity, path.c_str());
+			g.HideRadar      = GetPrivateProfileIntA("gameplay", "noradar", g.HideRadar, path.c_str());
+			g.FlyKey         = GetPrivateProfileIntA("gameplay", "flykey", g.FlyKey, path.c_str());
+			g.FlySpeed       = GetPrivateProfileIntA("gameplay", "flyspd", g.FlySpeed, path.c_str());
 
 			// A hand-edited ini must not produce settings the tab cannot
 			// represent: clamp every ranged value back to its range and
@@ -247,6 +254,12 @@ namespace Settings
 			if (g.NoiseLevel < 0 || g.NoiseLevel > 200) g.NoiseLevel = 100;
 			if (g.TrafficDensity < 0 || g.TrafficDensity > 200) g.TrafficDensity = 100;
 			if (g.PedDensity < 0 || g.PedDensity > 200) g.PedDensity = 100;
+			if (g.SlowMotion < 0 || g.SlowMotion > 100) g.SlowMotion = 100;
+			if (g.SneakNoise < 0 || g.SneakNoise > 200) g.SneakNoise = 100;
+			if (g.ParkedDensity < 0 || g.ParkedDensity > 200) g.ParkedDensity = 100;
+			g.HideRadar = g.HideRadar ? 1 : 0;
+			if (g.FlyKey < 0 || g.FlyKey > 255) g.FlyKey = 0;
+			if (g.FlySpeed < 10 || g.FlySpeed > 500) g.FlySpeed = 100;
 		}
 
 		// A hand-edited or truncated ini must not produce a tab or key the menu
@@ -407,6 +420,13 @@ namespace Settings
 			ok = WriteInt("gameplay", "noise", g.NoiseLevel) && ok;
 			ok = WriteInt("gameplay", "tdens", g.TrafficDensity) && ok;
 			ok = WriteInt("gameplay", "pdens", g.PedDensity) && ok;
+			// row 268 - sixth batch
+			ok = WriteInt("gameplay", "slomo", g.SlowMotion) && ok;
+			ok = WriteInt("gameplay", "sneak", g.SneakNoise) && ok;
+			ok = WriteInt("gameplay", "parkd", g.ParkedDensity) && ok;
+			ok = WriteInt("gameplay", "noradar", g.HideRadar) && ok;
+			ok = WriteInt("gameplay", "flykey", g.FlyKey) && ok;
+			ok = WriteInt("gameplay", "flyspd", g.FlySpeed) && ok;
 		}
 		for (size_t i = 0; i < 5; ++i)
 			ok = WriteStr("recent", std::to_string(i).c_str(),

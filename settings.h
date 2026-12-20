@@ -96,6 +96,13 @@ namespace Settings
 		int NoiseLevel    = 100;  // percent, 0..200 (100 = stock)
 		int TrafficDensity = 100; // percent, 0..200 (100 = stock)
 		int PedDensity    = 100;  // percent, 0..200 (100 = stock)
+		// sixth batch (row 268)
+		int SlowMotion    = 100;  // percent, 0..100 (100 = stock)
+		int SneakNoise    = 100;  // percent, 0..200 (100 = stock)
+		int ParkedDensity = 100;  // percent, 0..200 (100 = stock)
+		int HideRadar     = 0;
+		int FlyKey        = 0;    // VK to hold; 0 = feature off
+		int FlySpeed      = 100;  // km/h
 		// overlay
 		int Crosshair   = 0;
 		int CrossStyle  = 0;        // 0 dot, 1 cross

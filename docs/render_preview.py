@@ -1231,6 +1231,14 @@ elif TAB == "gameplay":
         """ActionRow (row 263): same layout as KeyBindRow, one-shot button."""
         return gkeyrow(x0, x1, sy, label, text)
 
+    def ginput(x0, x1, sy, label, text):
+        """InputRow (row 268): text label left, input frame with the buffer."""
+        T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
+        fx = x0 + TW(label) + ITEM_SPACING_X
+        _frame(fx, x1, sy, FH)
+        T(fx + FRAME_PAD_X, sy + (FH - FONT_SIZE) / 2, text, C_TEXT)
+        return sy + FH + ITEM_SPACING_Y
+
     def gcolor(x0, x1, sy, label, rgb):
         """ColorRow: text label left, ColorEdit3 chip at the row end."""
         T(x0, sy + (FH - FONT_SIZE) / 2, label, C_TEXT)
@@ -1319,6 +1327,7 @@ elif TAB == "gameplay":
     ry = gslider(rx0, rx1, ry, "Health regen", "150%", 150 / 200.0)
     ry = gslider(rx0, rx1, ry, "Health regen limit", "80%", 80 / 100.0)
     ry = gslider(rx0, rx1, ry, "Noise level", "25%", 25 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Sneaking noise", "35%", 35 / 200.0)
     ry = gtoggle(rx0, ry, "Infinite stamina", True)
     ry = gtoggle(rx0, ry, "Auto revive", False)
     ry = gcombo(rx0, rx1, ry, "Model", "Freemode Male")
@@ -1335,6 +1344,8 @@ elif TAB == "gameplay":
     ry = gsep(rx0, rx1, ry)
     ry = gkeyrow(rx0, rx1, ry, "Speed boost key", "Off")
     ry = gslider(rx0, rx1, ry, "Boost speed", "120 km/h", (120 - 20) / 380.0)
+    ry = gkeyrow(rx0, rx1, ry, "Fly key", "F")
+    ry = gslider(rx0, rx1, ry, "Fly speed", "150 km/h", (150 - 10) / 490.0)
     ry = gslider(rx0, rx1, ry, "Engine power", "0%", 0.0)
     ry = gtoggle(rx0, ry, "Super jump", False)
     ry = gtoggle(rx0, ry, "Seatbelt", False)
@@ -1348,6 +1359,10 @@ elif TAB == "gameplay":
     ry = gaction(rx0, rx1, ry, "Bring closest vehicle", "Bring")
     ry = gaction(rx0, rx1, ry, "Delete vehicle", "Delete")
     ry = gaction(rx0, rx1, ry, "Upright vehicle", "Upright")
+    ry = gaction(rx0, rx1, ry, "Max upgrades", "Upgrade")
+    ry = gaction(rx0, rx1, ry, "Explode closest vehicle", "Explode")
+    ry = ginput(rx0, rx1, ry, "Plate text", "EBENGIN")
+    ry = gaction(rx0, rx1, ry, "Set plate", "Apply")
     ry = gcombo(rx0, rx1, ry, "Spawn model", "Zentorno")
     ry = gaction(rx0, rx1, ry, "Spawn vehicle", "Spawn")
     ry += ITEM_SPACING_Y
@@ -1355,9 +1370,12 @@ elif TAB == "gameplay":
     ry = gsep(rx0, rx1, ry)
     ry = gslider(rx0, rx1, ry, "Time of day", "14 h", 14 / 23.0)
     ry = gtoggle(rx0, ry, "Freeze time", True)
+    ry = gslider(rx0, rx1, ry, "Slow motion", "50%", 50 / 100.0)
     ry = gslider(rx0, rx1, ry, "Traffic density", "150%", 150 / 200.0)
     ry = gslider(rx0, rx1, ry, "Ped density", "50%", 50 / 200.0)
+    ry = gslider(rx0, rx1, ry, "Parked vehicle density", "120%", 120 / 200.0)
     ry = gcombo(rx0, rx1, ry, "Weather", "Rain")
+    ry = gaction(rx0, rx1, ry, "Random weather", "Roll")
     ry += ITEM_SPACING_Y
     ry = gheading(rx0, ry, "Overlay")
     ry = gsep(rx0, rx1, ry)
@@ -1368,6 +1386,7 @@ elif TAB == "gameplay":
     ry = gtoggle(rx0, ry, "Night vision", False)
     ry = gtoggle(rx0, ry, "Thermal vision", False)
     ry = gtoggle(rx0, ry, "Hide HUD", False)
+    ry = gtoggle(rx0, ry, "Hide radar", True)
     ry = gtoggle(rx0, ry, "Big map", True)
 
     # BeginChild clips its content at the pane edge; the rows run past it on
@@ -1397,21 +1416,25 @@ elif TAB == "gameplay":
               "Player", "Never wanted", "Wanted level", "Police ignore",
               "Everyone ignore", "Invisibility", "No ragdoll", "Never drown",
               "Zero gravity", "Run speed", "Fast swim", "Health regen",
-              "Health regen limit", "Noise level", "Infinite stamina",
+              "Health regen limit", "Noise level", "Sneaking noise",
+              "Infinite stamina",
               "Auto revive", "Model", "Change model",
               "Restore health", "Restore armor", "Extinguish", "Reset ped",
               "Teleport forward", "Set waypoint here", "Teleport to waypoint",
-              "Speed boost key", "Boost speed", "Engine power", "Super jump",
+              "Speed boost key", "Boost speed", "Fly key", "Fly speed",
+              "Engine power", "Super jump",
               "Seatbelt", "Bulletproof tires", "Invisible vehicle", "Drift mode",
               "No vehicle explosion", "Repair vehicle", "Clean vehicle",
               "Enter closest vehicle", "Bring closest vehicle",
-              "Delete vehicle", "Upright vehicle", "Spawn model",
-              "Spawn vehicle",
-              "World", "Time of day", "Freeze time", "Traffic density",
-              "Ped density", "Weather",
+              "Delete vehicle", "Upright vehicle", "Max upgrades",
+              "Explode closest vehicle", "Plate text", "Set plate",
+              "Spawn model", "Spawn vehicle",
+              "World", "Time of day", "Freeze time", "Slow motion",
+              "Traffic density", "Ped density", "Parked vehicle density",
+              "Weather", "Random weather",
               "Crosshair", "Crosshair style",
               "Crosshair size", "Aim FOV circle", "Night vision",
-              "Thermal vision", "Hide HUD", "Big map"):
+              "Thermal vision", "Hide HUD", "Hide radar", "Big map"):
         assert TW(s) + ITEM_SPACING_X + 40 <= rx1 - rx0, "right row clipped: " + s
 
 

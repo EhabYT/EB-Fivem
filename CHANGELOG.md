@@ -17,6 +17,32 @@ not. The remaining payloads still say no in the UI.
 "row N" refers to the fix table in `BUILD.md` §5.  The PR body carries a summary
 and the verification anchor only; per-batch write-ups live here and in the commits.
 
+## A fly key, slow motion and vehicle upgrades (row 268)
+- `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
+  `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - nine more options
+  and one fix.  The **fly key** (Vehicle & Movement) is the biggest input
+  feature since the boost key: hold the bound key to move where you look, on
+  foot or in a vehicle, with the speed (10-500 km/h) integrated over the real
+  frame time so the pace does not depend on the frame rate.  Slow motion
+  (World slider 0-100%, `SET_TIME_SCALE` re-asserted per frame, 1.0 restored),
+  sneaking noise (Player slider, 1.0 restored), parked vehicle density (the
+  third World density slider, self-expiring like its siblings) and hide radar
+  (Overlay toggle, `DISPLAY_RADAR` restored) join as stateful controls.  Four
+  one-shot buttons: random weather (`SET_RANDOM_WEATHER_TYPE`), explode closest
+  vehicle (`EXPLODE_VEHICLE`), license plate text (`SET_VEHICLE_NUMBER_PLATE_TEXT`
+  from a session-only input buffer) and max upgrades (highest index in every
+  mod slot 0-16 plus turbo and xenon lights, per the documented
+  `eVehicleModType` enum).  The fix: the teleport actions - and the new fly key
+  - now move the vehicle the player is seated in instead of leaving it behind
+  (`MovableEntity`).  All eleven new native hashes were verified against
+  alloc8or/gta5-nativedb-data AND citizenfx/natives - both lists agree.
+  Preferences persist under `[gameplay]` (`slomo`, `sneak`, `parkd`, `noradar`,
+  `flykey`, `flyspd`) and the gameplay preview grew the matching rows plus the
+  first text-input renderer.  Verified by the full 20-TU cross-compile for
+  `x86_64-windows-gnu`, the api sweep over 45 root files and the preview
+  generator's own layout asserts; none of it has run against a live client, and
+  the README says so.
+
 ## Regeneration, noise, density and five one-shot helpers (row 267)
 - `game_bridge.h`, `game_bridge.cpp`, `features.h`, `features.cpp`, `settings.h`,
   `settings.cpp`, `gameplay.cpp`, `docs/render_preview.py` - ten more options.

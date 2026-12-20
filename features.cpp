@@ -4,6 +4,7 @@
 #include "settings.h"
 
 #include <Windows.h>
+#include <cmath>   // row 268 - sinf/cosf for the fly key's direction vector
 
 extern HWND window;   // main.cpp: the host swap-chain window
 
@@ -64,6 +65,17 @@ namespace Features
 	static bool g_hregenWasOn = false;   // row 267
 	static bool g_hcapWasOn = false;     // row 267
 	static bool g_noiseWasOn = false;    // row 267
+	static bool g_slomoWasOn = false;    // row 268
+	static bool g_sneakWasOn = false;    // row 268
+	static bool g_noradarWasOn = false;  // row 268
+
+	// Teleporting and flying move the vehicle the player is seated in, not
+	// just the ped - moving the ped alone leaves the vehicle behind (row 268).
+	static int MovableEntity(int myPed)
+	{
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		return vehicle != 0 ? vehicle : myPed;
+	}
 
 	// ---- async model load (row 266) ---------------------------------
 	// Model streaming takes several frames, so SpawnVehicle / ChangeModel
@@ -142,7 +154,8 @@ namespace Features
 				|| g_everyWasOn || g_drownWasOn || g_swimWasOn || g_invisVehWasOn
 				|| g_driftWasOn || g_weatherWasOn || g_noexplWasOn || g_vdmgWasOn
 				|| g_ivdmgWasOn || g_zerogWasOn || g_bigmapWasOn || g_hregenWasOn
-				|| g_hcapWasOn || g_noiseWasOn)
+				|| g_hcapWasOn || g_noiseWasOn || g_slomoWasOn || g_sneakWasOn
+				|| g_noradarWasOn)
 			{
 				g_godWasOn = g_vgodWasOn = g_dmgWasOn = g_seatbeltWasOn = g_engineWasOn = false;
 				g_ammoWasOn = g_wantedWasOn = g_policeWasOn = g_invisWasOn = false;
@@ -151,7 +164,8 @@ namespace Features
 				g_everyWasOn = g_drownWasOn = g_swimWasOn = g_invisVehWasOn = false;
 				g_driftWasOn = g_weatherWasOn = g_noexplWasOn = g_vdmgWasOn = false;
 				g_ivdmgWasOn = g_zerogWasOn = g_bigmapWasOn = g_hregenWasOn = false;
-				g_hcapWasOn = g_noiseWasOn = false;
+				g_hcapWasOn = g_noiseWasOn = g_slomoWasOn = g_sneakWasOn = false;
+				g_noradarWasOn = false;
 			}
 			return;
 		}
@@ -561,6 +575,47 @@ namespace Features
 			Game::SetVehicleDensityMultiplierThisFrame((float)gp.TrafficDensity / 100.0f);
 		if (gp.PedDensity != 100)
 			Game::SetPedDensityMultiplierThisFrame((float)gp.PedDensity / 100.0f);
+		// ---- parked density (row 268) ---- same self-expiring shape
+		if (gp.ParkedDensity != 100)
+			Game::SetParkedVehicleDensityMultiplierThisFrame((float)gp.ParkedDensity / 100.0f);
+
+		// ---- slow motion, 100% = stock (row 268) ----
+		// SET_TIME_SCALE is re-asserted every frame (scripts do the same);
+		// disabling restores the stock scale exactly once.
+		if (gp.SlowMotion != 100)
+		{
+			Game::SetTimeScale((float)gp.SlowMotion / 100.0f);
+			g_slomoWasOn = true;
+		}
+		else if (g_slomoWasOn)
+		{
+			Game::SetTimeScale(1.0f);
+			g_slomoWasOn = false;
+		}
+
+		// ---- sneaking noise, 100% = stock (row 268) ----
+		if (gp.SneakNoise != 100)
+		{
+			Game::SetPlayerSneakingNoiseMultiplier(player, (float)gp.SneakNoise / 100.0f);
+			g_sneakWasOn = true;
+		}
+		else if (g_sneakWasOn)
+		{
+			Game::SetPlayerSneakingNoiseMultiplier(player, 1.0f);
+			g_sneakWasOn = false;
+		}
+
+		// ---- hide radar (row 268) ----
+		if (gp.HideRadar)
+		{
+			Game::DisplayRadar(false);
+			g_noradarWasOn = true;
+		}
+		else if (g_noradarWasOn)
+		{
+			Game::DisplayRadar(true);
+			g_noradarWasOn = false;
+		}
 
 		// ---- super jump ----
 		if (gp.SuperJump)
@@ -601,6 +656,40 @@ namespace Features
 			// SET_VEHICLE_FORWARD_SPEED takes metres per second.
 			Game::SetVehicleForwardSpeed(vehicle, (float)gp.BoostSpeed / 3.6f);
 		}
+
+		// ---- fly key: hold to move where you look (row 268) ----
+		// Speed is km/h and the movement is integrated over the real frame
+		// time, so the pace does not depend on the frame rate.  Moves the
+		// vehicle when seated (MovableEntity).
+		static ULONGLONG s_flyLast = 0;
+		if (gp.FlyKey != 0 && !Menu::IsMenuOpen && GameWindowActive()
+			&& (GetAsyncKeyState(gp.FlyKey) & 0x8000) != 0)
+		{
+			const ULONGLONG now = GetTickCount64();
+			if (s_flyLast != 0)
+			{
+				const float dt = (float)(now - s_flyLast) / 1000.0f;
+				if (dt > 0.0f && dt < 0.25f)   // skip stalls and the first frame
+				{
+					const Game::Vec3 rot = Game::GetGameplayCamRot();
+					// Camera rotation is pitch (x) / yaw (z) in degrees; this
+					// is the standard unit-vector conversion the game's own
+					// scripts use.
+					const float pitch = rot.x * 3.14159265f / 180.0f;
+					const float yaw = rot.z * 3.14159265f / 180.0f;
+					const float step = (float)gp.FlySpeed / 3.6f * dt;
+					const int mover = MovableEntity(myPed);
+					const Game::Vec3 pos = Game::GetEntityCoords(mover);
+					Game::SetEntityCoords(mover,
+						pos.x + (-sinf(yaw) * cosf(pitch)) * step,
+						pos.y + (cosf(yaw) * cosf(pitch)) * step,
+						pos.z + sinf(pitch) * step);
+				}
+			}
+			s_flyLast = now;
+		}
+		else
+			s_flyLast = 0;   // a fresh press starts with dt = 0
 
 		// ---- triggerbot ----
 		if (gp.Triggerbot && !Menu::IsMenuOpen && GameWindowActive()
@@ -661,7 +750,7 @@ namespace Features
 		if (blip == 0)
 			return ActionResult::NoWaypoint;
 		const Game::Vec3 dest = Game::GetBlipInfoIdCoord(blip);
-		Game::SetEntityCoords(myPed, dest.x, dest.y, dest.z);
+		Game::SetEntityCoords(MovableEntity(myPed), dest.x, dest.y, dest.z);   // row 268
 		return ActionResult::Ok;
 	}
 
@@ -696,7 +785,7 @@ namespace Features
 			return ActionResult::NoBridge;
 		const Game::Vec3 fwd = Game::GetEntityForwardVector(myPed);
 		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
-		Game::SetEntityCoords(myPed,
+		Game::SetEntityCoords(MovableEntity(myPed),   // row 268: the vehicle when seated
 			pos.x + fwd.x * 10.0f,
 			pos.y + fwd.y * 10.0f,
 			pos.z + fwd.z * 10.0f);
@@ -972,6 +1061,71 @@ namespace Features
 		if (myPed == 0)
 			return ActionResult::NoBridge;
 		Game::StopEntityFire(myPed);
+		return ActionResult::Ok;
+	}
+
+	// ---- one-shot actions (row 268) ---------------------------------
+
+	ActionResult RandomWeather()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		Game::SetRandomWeatherType();
+		return ActionResult::Ok;
+	}
+
+	ActionResult ExplodeClosestVehicle()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const Game::Vec3 pos = Game::GetEntityCoords(myPed);
+		const int veh = Game::GetClosestVehicle(pos.x, pos.y, pos.z, 30.0f);
+		if (veh == 0)
+			return ActionResult::NoVehicle;
+		Game::ExplodeVehicle(veh, true, false);   // audible, visible
+		return ActionResult::Ok;
+	}
+
+	ActionResult SetPlate(const char* text)
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		Game::SetVehicleNumberPlateText(vehicle, text);
+		return ActionResult::Ok;
+	}
+
+	ActionResult MaxUpgrades()
+	{
+		if (!Game::Ready())
+			return ActionResult::NoBridge;
+		const int myPed = Game::PlayerPedId();
+		if (myPed == 0)
+			return ActionResult::NoBridge;
+		const int vehicle = Game::GetVehiclePedIsIn(myPed);
+		if (vehicle == 0)
+			return ActionResult::NoVehicle;
+		// Mod kit 0 is the one every documented upgrade flow starts with.
+		Game::SetVehicleModKit(vehicle, 0);
+		// Indexed slots 0..16 (spoiler .. armour): highest available index.
+		for (int modType = 0; modType <= 16; ++modType)
+		{
+			const int count = Game::GetNumVehicleMods(vehicle, modType);
+			if (count > 0)
+				Game::SetVehicleMod(vehicle, modType, count - 1, true);   // custom tyres
+		}
+		// Toggle slots from the documented eVehicleModType enum: turbo (18)
+		// and xenon lights (22).
+		Game::ToggleVehicleMod(vehicle, 18, true);
+		Game::ToggleVehicleMod(vehicle, 22, true);
 		return ActionResult::Ok;
 	}
 }

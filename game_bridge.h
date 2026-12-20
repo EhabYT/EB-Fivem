@@ -209,4 +209,19 @@ namespace Game
 
 	// HUD, fifth batch (row 267).
 	void   SetNewWaypoint(float x, float y);
+
+	// World / HUD, fifth batch (row 268).
+	void   SetTimeScale(float timeScale);
+	void   SetRandomWeatherType();
+	void   DisplayRadar(bool toggle);
+	void   SetParkedVehicleDensityMultiplierThisFrame(float multiplier);
+	void   SetPlayerSneakingNoiseMultiplier(int player, float multiplier);
+
+	// Vehicle, fifth batch (row 268).
+	void   ExplodeVehicle(int vehicle, bool isAudible, bool isInvisible);
+	void   SetVehicleNumberPlateText(int vehicle, const char* plateText);
+	void   SetVehicleModKit(int vehicle, int modKit);
+	void   SetVehicleMod(int vehicle, int modType, int modIndex, bool customTires);
+	int    GetNumVehicleMods(int vehicle, int modType);
+	void   ToggleVehicleMod(int vehicle, int modType, bool toggle);
 }

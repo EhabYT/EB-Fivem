@@ -62,6 +62,21 @@
 //   upright vehicle     - one-shot SET_VEHICLE_ON_GROUND_PROPERLY (row 267)
 //   reset ped           - one-shot CLEAR_PED_TASKS_IMMEDIATELY (row 267)
 //   extinguish          - one-shot STOP_ENTITY_FIRE (row 267)
+//   fly key             - hold a key to move where you look, on foot or in a
+//                         vehicle; speed in km/h, frame-time integrated (row 268)
+//   slow motion         - SET_TIME_SCALE re-asserted per frame, 1.0 on disable (row 268)
+//   sneaking noise      - sneaking noise multiplier, 100% = stock (row 268)
+//   parked density      - SET_PARKED_VEHICLE_DENSITY_MULTIPLIER_THIS_FRAME (row 268)
+//   hide radar          - DISPLAY_RADAR off, restored on disable (row 268)
+//   random weather      - one-shot SET_RANDOM_WEATHER_TYPE (row 268)
+//   explode closest     - one-shot EXPLODE_VEHICLE on the nearest vehicle (row 268)
+//   license plate       - one-shot SET_VEHICLE_NUMBER_PLATE_TEXT (row 268)
+//   max upgrades        - one-shot: highest index in every mod slot + turbo
+//                         and xenon lights (row 268)
+//
+// Since row 268 the teleport actions (and the fly key) move the vehicle the
+// player is seated in, not just the ped - moving the ped alone leaves the
+// vehicle behind.
 //
 // Everything here is a per-frame native effect: each one re-asserts itself
 // while enabled and restores the stock behaviour when switched off, so a
@@ -102,6 +117,10 @@ namespace Features
 	ActionResult UprightVehicle();                  // row 267
 	ActionResult ResetPed();                        // row 267
 	ActionResult Extinguish();                      // row 267
+	ActionResult RandomWeather();                   // row 268
+	ActionResult ExplodeClosestVehicle();           // row 268
+	ActionResult SetPlate(const char* text);        // row 268
+	ActionResult MaxUpgrades();                     // row 268
 
 	// Weather combo backing (row 265): index 0 is "Auto" (no override), 1..N
 	// are the weather types the game documents.  Label for the UI, native

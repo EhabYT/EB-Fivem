@@ -178,6 +178,19 @@ namespace Game
 	static const uint64_t HASH_SET_VEH_DENSITY_MULT_THIS_FRAME = 0x245A6883D966D537ULL;
 	static const uint64_t HASH_SET_NEW_WAYPOINT               = 0xFE43368D2AA4F2FCULL;
 
+	// Row 268 - sixth batch.  Same dual-source verification as before.
+	static const uint64_t HASH_SET_TIME_SCALE                 = 0x1D408577D440E81EULL;
+	static const uint64_t HASH_SET_RANDOM_WEATHER_TYPE        = 0x8B05F884CF7E8020ULL;
+	static const uint64_t HASH_DISPLAY_RADAR                  = 0xA0EBB943C300E693ULL;
+	static const uint64_t HASH_SET_PARKED_VEH_DENSITY_MULT    = 0xEAE6DCC7EEE3DB1DULL;
+	static const uint64_t HASH_SET_PLAYER_SNEAK_NOISE_MULT    = 0xB2C1A29588A9F47CULL;
+	static const uint64_t HASH_EXPLODE_VEHICLE                = 0xBA71116ADF5B514CULL;
+	static const uint64_t HASH_SET_VEHICLE_NUMBER_PLATE_TEXT  = 0x95A88F0B409CDA47ULL;
+	static const uint64_t HASH_SET_VEHICLE_MOD_KIT            = 0x1F2AA07F00B3217AULL;
+	static const uint64_t HASH_SET_VEHICLE_MOD                = 0x6AF0636DDEDCB6DDULL;
+	static const uint64_t HASH_GET_NUM_VEHICLE_MODS           = 0xE38E9162A2500646ULL;
+	static const uint64_t HASH_TOGGLE_VEHICLE_MOD             = 0x2A1F4F37F95BAD08ULL;
+
 	// ------------------------------------------------------------------
 	// Bridge state
 	// ------------------------------------------------------------------
@@ -1426,5 +1439,94 @@ namespace Game
 		c.PushF(x);
 		c.PushF(y);
 		CallRaw(HASH_SET_NEW_WAYPOINT, c);
+	}
+
+	// ---- row 268: sixth batch ---------------------------------------
+
+	void SetTimeScale(float timeScale)
+	{
+		CallCtx c;
+		c.PushF(timeScale);
+		CallRaw(HASH_SET_TIME_SCALE, c);
+	}
+
+	void SetRandomWeatherType()
+	{
+		CallCtx c;
+		CallRaw(HASH_SET_RANDOM_WEATHER_TYPE, c);
+	}
+
+	void DisplayRadar(bool toggle)
+	{
+		CallCtx c;
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_DISPLAY_RADAR, c);
+	}
+
+	void SetParkedVehicleDensityMultiplierThisFrame(float multiplier)
+	{
+		CallCtx c;
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_PARKED_VEH_DENSITY_MULT, c);
+	}
+
+	void SetPlayerSneakingNoiseMultiplier(int player, float multiplier)
+	{
+		CallCtx c;
+		c.PushI(player);
+		c.PushF(multiplier);
+		CallRaw(HASH_SET_PLAYER_SNEAK_NOISE_MULT, c);
+	}
+
+	void ExplodeVehicle(int vehicle, bool isAudible, bool isInvisible)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(isAudible ? 1 : 0);
+		c.PushI(isInvisible ? 1 : 0);
+		CallRaw(HASH_EXPLODE_VEHICLE, c);
+	}
+
+	void SetVehicleNumberPlateText(int vehicle, const char* plateText)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushP((void*)plateText);
+		CallRaw(HASH_SET_VEHICLE_NUMBER_PLATE_TEXT, c);
+	}
+
+	void SetVehicleModKit(int vehicle, int modKit)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(modKit);
+		CallRaw(HASH_SET_VEHICLE_MOD_KIT, c);
+	}
+
+	void SetVehicleMod(int vehicle, int modType, int modIndex, bool customTires)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(modType);
+		c.PushI(modIndex);
+		c.PushI(customTires ? 1 : 0);
+		CallRaw(HASH_SET_VEHICLE_MOD, c);
+	}
+
+	int GetNumVehicleMods(int vehicle, int modType)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(modType);
+		return CallRaw(HASH_GET_NUM_VEHICLE_MODS, c) ? c.ResultI32() : 0;
+	}
+
+	void ToggleVehicleMod(int vehicle, int modType, bool toggle)
+	{
+		CallCtx c;
+		c.PushI(vehicle);
+		c.PushI(modType);
+		c.PushI(toggle ? 1 : 0);
+		CallRaw(HASH_TOGGLE_VEHICLE_MOD, c);
 	}
 }
